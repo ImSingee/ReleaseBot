@@ -27,6 +27,7 @@ import {
   IconPlus,
   IconTrash,
 } from '@tabler/icons-react';
+import { Onboarding } from './-overview/onboarding';
 import classes from './index.module.css';
 
 export const Route = createFileRoute('/dashboard/')({
@@ -46,6 +47,10 @@ const RECENT_SUBSCRIPTIONS: Array<{
   source: string;
   lastUpdate: string | null;
 }> = [];
+
+// TODO: Replace with real data from API
+const TELEGRAM_CONNECTED = false;
+const HAS_SUBSCRIPTIONS = RECENT_SUBSCRIPTIONS.length > 0;
 
 const SOURCE_ICONS = {
   github: IconBrandGithub,
@@ -104,62 +109,11 @@ function DashboardOverview() {
         ))}
       </SimpleGrid>
 
-      {/* Quick Actions */}
-      <Card withBorder radius="md" p="lg">
-        <Stack gap="md">
-          <Group justify="space-between">
-            <div>
-              <Text fw={600}>Quick Start</Text>
-              <Text size="sm" c="dimmed">
-                Add your first subscription to start tracking releases
-              </Text>
-            </div>
-          </Group>
-
-          <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="sm">
-            <Button
-              component={Link}
-              to="/dashboard/subscriptions/new"
-              variant="light"
-              color="gray"
-              leftSection={<IconBrandGithub size={18} />}
-              className={classes.quickAction}
-            >
-              GitHub Release
-            </Button>
-            <Button
-              component={Link}
-              to="/dashboard/subscriptions/new"
-              variant="light"
-              color="blue"
-              leftSection={<IconBrandDocker size={18} />}
-              className={classes.quickAction}
-            >
-              Docker Image
-            </Button>
-            <Button
-              component={Link}
-              to="/dashboard/subscriptions/new"
-              variant="light"
-              color="red"
-              leftSection={<IconBrandNpm size={18} />}
-              className={classes.quickAction}
-            >
-              npm Package
-            </Button>
-            <Button
-              component={Link}
-              to="/dashboard/subscriptions/new"
-              variant="light"
-              color="orange"
-              leftSection={<IconPackage size={18} />}
-              className={classes.quickAction}
-            >
-              Cargo Crate
-            </Button>
-          </SimpleGrid>
-        </Stack>
-      </Card>
+      {/* Onboarding */}
+      <Onboarding
+        telegramConnected={TELEGRAM_CONNECTED}
+        hasSubscriptions={HAS_SUBSCRIPTIONS}
+      />
 
       {/* Recent Subscriptions */}
       <Card withBorder radius="md" p="lg">

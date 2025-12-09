@@ -1,0 +1,88 @@
+.card {
+  border-color: var(--mantine-color-violet-4);
+  border-width: 2px;
+}
+
+.stepsList {
+  margin-top: var(--mantine-spacing-xs);
+}
+
+.stepWrapper {
+  position: relative;
+}
+
+.stepRow {
+  padding: var(--mantine-spacing-sm) 0;
+}
+
+.iconWrapper {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+}
+
+/* Connector line between steps */
+.connector {
+  position: absolute;
+  left: 14px;
+  top: 40px;
+  bottom: -12px;
+  width: 2px;
+  background-color: var(--mantine-color-gray-3);
+}
+
+.connector[data-completed] {
+  background-color: var(--mantine-color-green-5);
+}
+
+/* Active step ring */
+.activeRing {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--mantine-color-violet-5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.activeRingInner {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--mantine-color-violet-5);
+}
+
+/* Pending step circle */
+.pendingCircle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--mantine-color-gray-4);
+}
+
+/* Completed text with strikethrough */
+.completedText {
+  text-decoration: line-through;
+  color: var(--mantine-color-dimmed);
+}
+
+/* Pending step label */
+.pendingLabel {
+  color: var(--mantine-color-gray-5);
+}
+
+/* Dark mode adjustments */
+@mixin dark {
+  .connector {
+    background-color: var(--mantine-color-dark-4);
+  }
+
+  .pendingCircle {
+    border-color: var(--mantine-color-dark-4);
+  }
+}
