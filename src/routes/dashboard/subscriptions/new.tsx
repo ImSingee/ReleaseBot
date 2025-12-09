@@ -160,6 +160,7 @@ function NewSubscriptionPage() {
                       radius="xl"
                       color="green"
                       variant="filled"
+                      className={classes.checkIcon}
                     >
                       <IconCheck size={12} />
                     </ThemeIcon>

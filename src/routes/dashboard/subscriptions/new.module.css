@@ -5,6 +5,7 @@
 }
 
 .sourceOption {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -12,6 +13,13 @@
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-sm);
   transition: all 150ms ease;
+}
+
+.checkIcon {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 1;
 }
 
 .sourceOption:hover {
