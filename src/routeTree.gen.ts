@@ -15,6 +15,10 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as R404RouteImport } from './routes/404'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
+import { Route as DashboardSettingsRouteImport } from './routes/dashboard/settings'
+import { Route as DashboardChannelsRouteImport } from './routes/dashboard/channels'
+import { Route as DashboardSubscriptionsIndexRouteImport } from './routes/dashboard/subscriptions/index'
+import { Route as DashboardSubscriptionsNewRouteImport } from './routes/dashboard/subscriptions/new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const StaticRoute = StaticRouteImport.update({
@@ -47,6 +51,28 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardSettingsRoute = DashboardSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardChannelsRoute = DashboardChannelsRouteImport.update({
+  id: '/channels',
+  path: '/channels',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardSubscriptionsIndexRoute =
+  DashboardSubscriptionsIndexRouteImport.update({
+    id: '/subscriptions/',
+    path: '/subscriptions/',
+    getParentRoute: () => DashboardRoute,
+  } as any)
+const DashboardSubscriptionsNewRoute =
+  DashboardSubscriptionsNewRouteImport.update({
+    id: '/subscriptions/new',
+    path: '/subscriptions/new',
+    getParentRoute: () => DashboardRoute,
+  } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -59,16 +85,24 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteWithChildren
   '/signin': typeof SigninRoute
   '/static': typeof StaticRoute
+  '/dashboard/channels': typeof DashboardChannelsRoute
+  '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/dashboard/subscriptions/new': typeof DashboardSubscriptionsNewRoute
+  '/dashboard/subscriptions': typeof DashboardSubscriptionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/404': typeof R404Route
   '/signin': typeof SigninRoute
   '/static': typeof StaticRoute
+  '/dashboard/channels': typeof DashboardChannelsRoute
+  '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/dashboard/subscriptions/new': typeof DashboardSubscriptionsNewRoute
+  '/dashboard/subscriptions': typeof DashboardSubscriptionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -77,8 +111,12 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteWithChildren
   '/signin': typeof SigninRoute
   '/static': typeof StaticRoute
+  '/dashboard/channels': typeof DashboardChannelsRoute
+  '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/dashboard/subscriptions/new': typeof DashboardSubscriptionsNewRoute
+  '/dashboard/subscriptions/': typeof DashboardSubscriptionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -88,10 +126,24 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/signin'
     | '/static'
+    | '/dashboard/channels'
+    | '/dashboard/settings'
     | '/dashboard/'
     | '/api/auth/$'
+    | '/dashboard/subscriptions/new'
+    | '/dashboard/subscriptions'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/404' | '/signin' | '/static' | '/dashboard' | '/api/auth/$'
+  to:
+    | '/'
+    | '/404'
+    | '/signin'
+    | '/static'
+    | '/dashboard/channels'
+    | '/dashboard/settings'
+    | '/dashboard'
+    | '/api/auth/$'
+    | '/dashboard/subscriptions/new'
+    | '/dashboard/subscriptions'
   id:
     | '__root__'
     | '/'
@@ -99,8 +151,12 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/signin'
     | '/static'
+    | '/dashboard/channels'
+    | '/dashboard/settings'
     | '/dashboard/'
     | '/api/auth/$'
+    | '/dashboard/subscriptions/new'
+    | '/dashboard/subscriptions/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -156,6 +212,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/settings': {
+      id: '/dashboard/settings'
+      path: '/settings'
+      fullPath: '/dashboard/settings'
+      preLoaderRoute: typeof DashboardSettingsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/channels': {
+      id: '/dashboard/channels'
+      path: '/channels'
+      fullPath: '/dashboard/channels'
+      preLoaderRoute: typeof DashboardChannelsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/subscriptions/': {
+      id: '/dashboard/subscriptions/'
+      path: '/subscriptions'
+      fullPath: '/dashboard/subscriptions'
+      preLoaderRoute: typeof DashboardSubscriptionsIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/subscriptions/new': {
+      id: '/dashboard/subscriptions/new'
+      path: '/subscriptions/new'
+      fullPath: '/dashboard/subscriptions/new'
+      preLoaderRoute: typeof DashboardSubscriptionsNewRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -167,11 +251,19 @@ declare module '@tanstack/react-router' {
 }
 
 interface DashboardRouteChildren {
+  DashboardChannelsRoute: typeof DashboardChannelsRoute
+  DashboardSettingsRoute: typeof DashboardSettingsRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
+  DashboardSubscriptionsNewRoute: typeof DashboardSubscriptionsNewRoute
+  DashboardSubscriptionsIndexRoute: typeof DashboardSubscriptionsIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardChannelsRoute: DashboardChannelsRoute,
+  DashboardSettingsRoute: DashboardSettingsRoute,
   DashboardIndexRoute: DashboardIndexRoute,
+  DashboardSubscriptionsNewRoute: DashboardSubscriptionsNewRoute,
+  DashboardSubscriptionsIndexRoute: DashboardSubscriptionsIndexRoute,
 }
 
 const DashboardRouteWithChildren = DashboardRoute._addFileChildren(

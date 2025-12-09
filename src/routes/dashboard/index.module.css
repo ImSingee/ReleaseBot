@@ -1,0 +1,30 @@
+.statCard {
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.statCard:hover {
+  transform: translateY(-2px);
+}
+
+.quickAction {
+  justify-content: flex-start;
+  height: auto;
+  padding: var(--mantine-spacing-md);
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--mantine-spacing-xl) var(--mantine-spacing-md);
+}
+
+.subscriptionItem {
+  transition: background-color 150ms ease;
+}
+
+.subscriptionItem:hover {
+  background-color: var(--mantine-color-default-hover);
+}

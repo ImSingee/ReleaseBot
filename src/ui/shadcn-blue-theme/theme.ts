@@ -821,7 +821,7 @@ export const shadcnTheme: MantineThemeOverride = createTheme({
     Card: Card.extend({
       defaultProps: {
         p: 'xl',
-        shadow: 'xl',
+        shadow: undefined,
         withBorder: true,
       },
       styles: (theme) => {
@@ -934,7 +934,7 @@ export const shadcnTheme: MantineThemeOverride = createTheme({
     }),
     Paper: Paper.extend({
       defaultProps: {
-        shadow: 'xl',
+        shadow: undefined,
       },
     }),
   },

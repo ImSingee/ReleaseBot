@@ -1,0 +1,9 @@
+.planFeatures {
+  padding: var(--mantine-spacing-sm);
+  background-color: var(--mantine-color-default-hover);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.dangerCard {
+  border-color: var(--mantine-color-red-light-color);
+}

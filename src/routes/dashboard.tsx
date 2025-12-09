@@ -1,6 +1,7 @@
-import { Outlet, createFileRoute, redirect } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
+import { DashboardLayout } from './dashboard/-layout';
 import { auth } from '~auth/server';
 
 const getSession = createServerFn({ method: 'GET' }).handler(async () => {
@@ -15,10 +16,10 @@ export const Route = createFileRoute('/dashboard')({
     if (!session) {
       throw redirect({ to: '/signin' });
     }
+    return { session };
   },
-  component: RouteComponent,
+  loader: ({ context }) => {
+    return { session: context.session };
+  },
+  component: DashboardLayout,
 });
-
-function RouteComponent() {
-  return <Outlet />;
-}

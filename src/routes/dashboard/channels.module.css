@@ -1,0 +1,8 @@
+.instructionBox {
+  background-color: var(--mantine-color-blue-light);
+  border: 1px solid var(--mantine-color-blue-light-color);
+}
+
+.comingSoonCard {
+  opacity: 0.7;
+}
