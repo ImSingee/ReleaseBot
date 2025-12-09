@@ -9,7 +9,6 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as StaticRouteImport } from './routes/static'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as R404RouteImport } from './routes/404'
@@ -21,11 +20,6 @@ import { Route as DashboardSubscriptionsIndexRouteImport } from './routes/dashbo
 import { Route as DashboardSubscriptionsNewRouteImport } from './routes/dashboard/subscriptions/new'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
-const StaticRoute = StaticRouteImport.update({
-  id: '/static',
-  path: '/static',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SigninRoute = SigninRouteImport.update({
   id: '/signin',
   path: '/signin',
@@ -84,7 +78,6 @@ export interface FileRoutesByFullPath {
   '/404': typeof R404Route
   '/dashboard': typeof DashboardRouteWithChildren
   '/signin': typeof SigninRoute
-  '/static': typeof StaticRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -96,7 +89,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/404': typeof R404Route
   '/signin': typeof SigninRoute
-  '/static': typeof StaticRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -110,7 +102,6 @@ export interface FileRoutesById {
   '/404': typeof R404Route
   '/dashboard': typeof DashboardRouteWithChildren
   '/signin': typeof SigninRoute
-  '/static': typeof StaticRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -125,7 +116,6 @@ export interface FileRouteTypes {
     | '/404'
     | '/dashboard'
     | '/signin'
-    | '/static'
     | '/dashboard/channels'
     | '/dashboard/settings'
     | '/dashboard/'
@@ -137,7 +127,6 @@ export interface FileRouteTypes {
     | '/'
     | '/404'
     | '/signin'
-    | '/static'
     | '/dashboard/channels'
     | '/dashboard/settings'
     | '/dashboard'
@@ -150,7 +139,6 @@ export interface FileRouteTypes {
     | '/404'
     | '/dashboard'
     | '/signin'
-    | '/static'
     | '/dashboard/channels'
     | '/dashboard/settings'
     | '/dashboard/'
@@ -164,19 +152,11 @@ export interface RootRouteChildren {
   R404Route: typeof R404Route
   DashboardRoute: typeof DashboardRouteWithChildren
   SigninRoute: typeof SigninRoute
-  StaticRoute: typeof StaticRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/static': {
-      id: '/static'
-      path: '/static'
-      fullPath: '/static'
-      preLoaderRoute: typeof StaticRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/signin': {
       id: '/signin'
       path: '/signin'
@@ -275,7 +255,6 @@ const rootRouteChildren: RootRouteChildren = {
   R404Route: R404Route,
   DashboardRoute: DashboardRouteWithChildren,
   SigninRoute: SigninRoute,
-  StaticRoute: StaticRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
