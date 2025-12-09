@@ -255,7 +255,7 @@ function NewSubscriptionPage() {
                 />
               )}
 
-              {(selectedType === 'docker' || selectedType === 'ghcr') && (
+              {selectedType === 'docker' && (
                 <Select
                   label="Architecture Filter"
                   data={[

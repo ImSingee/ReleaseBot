@@ -89,6 +89,63 @@ export const notificationChannelsRelations = relations(
   }),
 );
 
+/** ================== subscriptions ================== */
+export type SubscriptionSourceType =
+  | 'github-release'
+  | 'github-tag'
+  | 'docker'
+  | 'ghcr'
+  | 'npm'
+  | 'cargo'
+  | 'advanced'
+  | 'rss';
+
+export type SubscriptionSourceConfig =
+  | { type: 'github-release'; repo: string; includePrereleases?: boolean }
+  | { type: 'github-tag'; repo: string }
+  | { type: 'docker'; image: string; architecture?: 'all' | 'amd64' | 'arm64' }
+  | { type: 'ghcr'; image: string }
+  | { type: 'npm'; package: string }
+  | { type: 'cargo'; crate: string }
+  | { type: 'advanced'; config: Record<string, unknown> }
+  | { type: 'rss'; url: string };
+
+export const subscriptions = pgTable(
+  'subscriptions',
+  {
+    id: ulid().$defaultFn(genUlid).primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, RESTRICT),
+    name: text(), // Display name (optional)
+    source: text().$type<SubscriptionSourceType>().notNull(),
+    sourceConfig: jsonb('source_config')
+      .$type<SubscriptionSourceConfig>()
+      .notNull(),
+    enabled: boolean().notNull().default(true),
+    lastCheckedAt: timestamp('last_checked_at'), // Last time we checked for updates
+    lastVersion: text('last_version'), // Last version/release we notified about
+    createdAt,
+    updatedAt,
+  },
+  (table) => [
+    index('subscriptions_user_id_idx').on(table.userId),
+    index('subscriptions_source_idx').on(table.source),
+    index('subscriptions_enabled_idx').on(table.enabled),
+    check(
+      'subscriptions_source_check',
+      sql`source IN ('github-release', 'github-tag', 'docker', 'ghcr', 'npm', 'cargo', 'advanced', 'rss')`,
+    ),
+  ],
+);
+
+export const subscriptionsRelations = relations(subscriptions, ({ one }) => ({
+  user: one(user, {
+    fields: [subscriptions.userId],
+    references: [user.id],
+  }),
+}));
+
 /** ================== verification codes ================== */
 export type VerificationCodeType = 'telegram_bind_id';
 
