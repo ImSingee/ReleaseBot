@@ -1,96 +1,74 @@
 import { ulid as genUlid0 } from 'ulid';
 import { db, schema } from '../src/db';
+import type { NotificationChannelType } from '../src/db/schema';
 
 function genUlid() {
   return genUlid0().toLowerCase();
 }
-
-// // Small reproducible PRNG for deterministic sampling (M2M/random votes/random subscriptions)
-// function makePrng(seedNum = 42) {
-//   let s = seedNum >>> 0;
-//   return () => {
-//     // xorshift32
-//     s ^= s << 13;
-//     s ^= s >>> 17;
-//     s ^= s << 5;
-//     return (s >>> 0) / 0xffffffff;
-//   };
-// }
 
 // Clear the database in dependency-safe order
 async function clearDatabase() {
   console.log('🧹 Clearing existing data...');
 
   // Deletion order matters: remove child tables before parent tables
-  await db.delete(schema.demoThings);
+  await db.delete(schema.notificationChannels);
 
   console.log('✅ Database cleared');
 }
 
-const sampleDemoThings = [
+const sampleNotificationChannels: Array<{
+  name: string;
+  type: NotificationChannelType;
+  telegramChatId: string;
+  enabled: boolean;
+}> = [
   {
-    name: 'Widget Alpha',
-    description: 'A versatile component for dashboard layouts',
-  },
-  {
-    name: 'Data Connector',
-    description: 'Bridges external APIs with internal systems',
-  },
-  {
-    name: 'Report Generator',
-    description: 'Creates automated PDF reports from templates',
-  },
-  {
-    name: 'Task Scheduler',
-    description: 'Manages recurring jobs and background processes',
-  },
-  {
-    name: 'Notification Hub',
-    description: 'Centralized service for push and email alerts',
-  },
-  {
-    name: 'File Processor',
-    description: 'Handles batch uploads and format conversions',
-  },
-  {
-    name: 'Analytics Engine',
-    description: 'Tracks user behavior and generates insights',
-  },
-  {
-    name: 'Cache Manager',
-    description: 'Optimizes data retrieval with smart caching',
-  },
-  {
-    name: 'Auth Gateway',
-    description: 'Provides SSO and token-based authentication',
-  },
-  {
-    name: 'Search Indexer',
-    description: 'Powers full-text search across all content',
+    name: 'Telegram Bot',
+    type: 'telegram',
+    telegramChatId: '12345678',
+    enabled: true,
   },
 ];
 
-async function seedDemoThings() {
-  console.log('📦 Inserting demo things...');
+async function seedNotificationChannels() {
+  console.log('📦 Inserting notification channels...');
 
-  const seededDemoThings = await db
-    .insert(schema.demoThings)
+  // Get an existing user to associate channels with
+  const users = await db.select().from(schema.user).limit(1);
+
+  if (users.length === 0) {
+    console.log(
+      '⚠️ No users found. Please create a user first before seeding notification channels.',
+    );
+    return;
+  }
+
+  const userId = users[0].id;
+
+  const seededChannels = await db
+    .insert(schema.notificationChannels)
     .values(
-      sampleDemoThings.map((thing) => ({
+      sampleNotificationChannels.map((channel) => ({
         id: genUlid(),
-        name: thing.name,
-        description: thing.description,
+        userId,
+        name: channel.name,
+        type: channel.type,
+        telegramChatId: channel.telegramChatId,
+        enabled: channel.enabled,
       })),
     )
-    .returning({ id: schema.demoThings.id, name: schema.demoThings.name });
+    .returning({
+      id: schema.notificationChannels.id,
+      name: schema.notificationChannels.name,
+    });
 
-  console.log(`✅ Seeded ${seededDemoThings.length} demo things`);
+  console.log(`✅ Seeded ${seededChannels.length} notification channels`);
 }
 
 async function main() {
   await clearDatabase();
 
-  await seedDemoThings();
+  await seedNotificationChannels();
 
   console.log('🎉 Finished seeding all apps!');
   process.exit(0);

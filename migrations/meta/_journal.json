@@ -15,6 +15,13 @@
       "when": 1764314490069,
       "tag": "0001_overrated_loki",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1765278687042,
+      "tag": "0002_peaceful_sheva_callister",
+      "breakpoints": true
     }
   ]
 }

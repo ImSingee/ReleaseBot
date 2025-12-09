@@ -1,5 +1,18 @@
-import { timestamp as _timestamp, pgTable, text } from 'drizzle-orm/pg-core';
+import { relations, sql } from 'drizzle-orm';
+import {
+  timestamp as _timestamp,
+  boolean,
+  check,
+  index,
+  jsonb,
+  pgTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+
 import { ulid as genUlid0 } from 'ulid';
+
+import { user } from './auth-schema';
 
 export * from './auth-schema';
 
@@ -31,13 +44,56 @@ const updatedAt = timestamp('updated_at')
   .$onUpdate(() => new Date());
 // const deletedAt = timestamp("deleted_at");
 
-// const RESTRICT = { onUpdate: "restrict", onDelete: "restrict" } as const;
-// const CASCADE = { onUpdate: "cascade", onDelete: "cascade" } as const;
+const RESTRICT = { onUpdate: 'restrict', onDelete: 'restrict' } as const;
+// const CASCADE = { onUpdate: 'cascade', onDelete: 'cascade' } as const;
 
-export const demoThings = pgTable('demo_things', {
-  id: ulid().$defaultFn(genUlid).primaryKey(),
-  name: text().notNull(),
-  description: text(),
+/** ================== notification channels ================== */
+export type NotificationChannelType = 'telegram';
+
+export const notificationChannels = pgTable(
+  'notification_channels',
+  {
+    id: ulid().$defaultFn(genUlid).primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, RESTRICT),
+    name: text().notNull(),
+    type: text().$type<NotificationChannelType>().notNull(),
+    telegramChatId: text('telegram_chat_id'),
+    enabled: boolean().notNull().default(true),
+    createdAt,
+    updatedAt,
+  },
+  (table) => [
+    index('notification_channels_user_id_idx').on(table.userId),
+    uniqueIndex('notification_channels_user_id_type_unique_idx').on(
+      table.userId,
+      table.type,
+    ),
+    check('notification_channels_type_check', sql`type IN ('telegram')`),
+    check(
+      'notification_channels_telegram_chat_id_check',
+      sql`type != 'telegram' OR telegram_chat_id IS NOT NULL`,
+    ),
+  ],
+);
+
+export const notificationChannelsRelations = relations(
+  notificationChannels,
+  ({ one }) => ({
+    user: one(user, {
+      fields: [notificationChannels.userId],
+      references: [user.id],
+    }),
+  }),
+);
+
+/** ================== verification codes ================== */
+export type VerificationCodeType = 'telegram_bind_id';
+
+export const verificationCodes = pgTable('verification_codes', {
+  code: text().primaryKey(),
+  type: text().$type<VerificationCodeType>().notNull(),
+  value: jsonb().$type<Record<string, unknown>>().notNull(),
   createdAt,
-  updatedAt,
 });
