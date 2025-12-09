@@ -18,6 +18,7 @@ import { Route as DashboardSettingsRouteImport } from './routes/dashboard/settin
 import { Route as DashboardChannelsRouteImport } from './routes/dashboard/channels'
 import { Route as DashboardSubscriptionsIndexRouteImport } from './routes/dashboard/subscriptions/index'
 import { Route as DashboardSubscriptionsNewRouteImport } from './routes/dashboard/subscriptions/new'
+import { Route as ApiTelegramCallbackRouteImport } from './routes/api/telegram/callback'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const SigninRoute = SigninRouteImport.update({
@@ -67,6 +68,11 @@ const DashboardSubscriptionsNewRoute =
     path: '/subscriptions/new',
     getParentRoute: () => DashboardRoute,
   } as any)
+const ApiTelegramCallbackRoute = ApiTelegramCallbackRouteImport.update({
+  id: '/api/telegram/callback',
+  path: '/api/telegram/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/telegram/callback': typeof ApiTelegramCallbackRoute
   '/dashboard/subscriptions/new': typeof DashboardSubscriptionsNewRoute
   '/dashboard/subscriptions': typeof DashboardSubscriptionsIndexRoute
 }
@@ -93,6 +100,7 @@ export interface FileRoutesByTo {
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/telegram/callback': typeof ApiTelegramCallbackRoute
   '/dashboard/subscriptions/new': typeof DashboardSubscriptionsNewRoute
   '/dashboard/subscriptions': typeof DashboardSubscriptionsIndexRoute
 }
@@ -106,6 +114,7 @@ export interface FileRoutesById {
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/telegram/callback': typeof ApiTelegramCallbackRoute
   '/dashboard/subscriptions/new': typeof DashboardSubscriptionsNewRoute
   '/dashboard/subscriptions/': typeof DashboardSubscriptionsIndexRoute
 }
@@ -120,6 +129,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings'
     | '/dashboard/'
     | '/api/auth/$'
+    | '/api/telegram/callback'
     | '/dashboard/subscriptions/new'
     | '/dashboard/subscriptions'
   fileRoutesByTo: FileRoutesByTo
@@ -131,6 +141,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings'
     | '/dashboard'
     | '/api/auth/$'
+    | '/api/telegram/callback'
     | '/dashboard/subscriptions/new'
     | '/dashboard/subscriptions'
   id:
@@ -143,6 +154,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings'
     | '/dashboard/'
     | '/api/auth/$'
+    | '/api/telegram/callback'
     | '/dashboard/subscriptions/new'
     | '/dashboard/subscriptions/'
   fileRoutesById: FileRoutesById
@@ -153,6 +165,7 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRouteWithChildren
   SigninRoute: typeof SigninRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiTelegramCallbackRoute: typeof ApiTelegramCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -220,6 +233,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSubscriptionsNewRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/api/telegram/callback': {
+      id: '/api/telegram/callback'
+      path: '/api/telegram/callback'
+      fullPath: '/api/telegram/callback'
+      preLoaderRoute: typeof ApiTelegramCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -256,6 +276,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRouteWithChildren,
   SigninRoute: SigninRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiTelegramCallbackRoute: ApiTelegramCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

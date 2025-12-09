@@ -20,7 +20,7 @@
     "migrations:apply": "drizzle-kit migrate",
     "migrations:push": "drizzle-kit push",
     "auth:generate": "npx @better-auth/cli generate --config ./src/auth/server.ts --output ./src/db/auth-schema.ts -y && pnpm format",
-    "db:seed": "tsx scripts/seed-db.ts",
+    "set-telegram-webhook": "tsx scripts/set-telegram-webhook.ts",
     "drizzle:studio": "drizzle-kit studio"
   },
   "dependencies": {
