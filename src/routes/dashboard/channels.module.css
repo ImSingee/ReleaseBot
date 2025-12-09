@@ -1,3 +1,12 @@
+.connectedBox {
+  background-color: light-dark(
+    var(--mantine-color-green-0),
+    var(--mantine-color-green-9)
+  );
+  border: 1px solid
+    light-dark(var(--mantine-color-green-2), var(--mantine-color-green-7));
+}
+
 .optionPrimary {
   background-color: light-dark(
     var(--mantine-color-blue-0),

@@ -59,6 +59,7 @@ export const notificationChannels = pgTable(
       .references(() => user.id, RESTRICT),
     name: text().notNull(),
     type: text().$type<NotificationChannelType>().notNull(),
+    info: jsonb().$type<Record<string, unknown>>().notNull(),
     telegramChatId: text('telegram_chat_id'),
     enabled: boolean().notNull().default(true),
     createdAt,
@@ -94,6 +95,7 @@ export type VerificationCodeType = 'telegram_bind_id';
 export const verificationCodes = pgTable('verification_codes', {
   code: text().primaryKey(),
   type: text().$type<VerificationCodeType>().notNull(),
+  userId: text(),
   value: jsonb().$type<Record<string, unknown>>().notNull(),
   createdAt,
 });

@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
 import {
   ActionIcon,
   Badge,
@@ -7,6 +8,7 @@ import {
   Card,
   CopyButton,
   Group,
+  Loader,
   Paper,
   SimpleGrid,
   Stack,
@@ -21,24 +23,26 @@ import {
   IconCopy,
   IconExternalLink,
 } from '@tabler/icons-react';
-import { useMemo } from 'react';
+import { getTelegramConnectStatus } from './-api/telegram.connect_status';
 import classes from './channels.module.css';
+import type { TelegramConnectStatus } from './-api/telegram.connect_status';
+
+export const telegramConnectStatusQueryOptions = {
+  queryKey: ['telegram', 'connect_status'],
+  queryFn: (): Promise<TelegramConnectStatus> => getTelegramConnectStatus(),
+};
 
 export const Route = createFileRoute('/dashboard/channels')({
   component: ChannelsPage,
 });
 
-function generateConnectCode(): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let code = '';
-  for (let i = 0; i < 8; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return code;
-}
-
 function ChannelsPage() {
-  const connectCode = useMemo(() => generateConnectCode(), []);
+  const { data: status, isLoading } = useQuery(
+    telegramConnectStatusQueryOptions,
+  );
+
+  const isConnected = !!status?.telegramChatId;
+  const connectCode = status?.telegramBindId;
 
   const handleConnectTelegram = () => {
     window.open('https://t.me/x_release_bot?start=' + connectCode, '_blank');
@@ -56,88 +60,120 @@ function ChannelsPage() {
 
       {/* Telegram Channel */}
       <Card withBorder radius="md" p="lg">
-        <Group gap="md" mb="lg">
-          <ThemeIcon size={48} radius="md" variant="light" color="blue">
-            <IconBrandTelegram size={24} />
-          </ThemeIcon>
-          <Box>
-            <Text fw={600}>Telegram</Text>
-            <Text size="sm" c="dimmed">
-              Receive instant notifications via Telegram bot
-            </Text>
-          </Box>
+        <Group gap="md" mb="lg" justify="space-between">
+          <Group gap="md">
+            <ThemeIcon size={48} radius="md" variant="light" color="blue">
+              <IconBrandTelegram size={24} />
+            </ThemeIcon>
+            <Box>
+              <Text fw={600}>Telegram</Text>
+              <Text size="sm" c="dimmed">
+                Receive instant notifications via Telegram bot
+              </Text>
+            </Box>
+          </Group>
+          {isConnected && (
+            <Badge color="green" variant="light" size="lg">
+              Connected
+            </Badge>
+          )}
         </Group>
 
-        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
-          {/* Method 1 - Primary */}
-          <Paper p="md" radius="md" className={classes.optionPrimary}>
-            <Group gap="xs" mb="xs">
-              <Text size="sm" fw={600}>
-                Quick Connect
-              </Text>
-              <Badge size="xs" variant="light" color="blue">
-                Recommended
-              </Badge>
-            </Group>
-            <Text size="xs" c="dimmed" mb="sm">
-              Click to open bot, then tap Start
-            </Text>
-            <Button
-              fullWidth
-              variant="filled"
-              color="blue"
-              leftSection={<IconBrandTelegram size={16} />}
-              rightSection={<IconExternalLink size={14} />}
-              onClick={handleConnectTelegram}
-            >
-              Connect Telegram
-            </Button>
-          </Paper>
-
-          {/* Method 2 - Secondary */}
-          <Paper p="md" radius="md" className={classes.optionSecondary}>
-            <Text size="sm" fw={600} mb="sm">
-              Manual Connect
-            </Text>
-            <Text size="xs" c="dimmed" mb="xs">
-              Send this command to{' '}
-              <Text
-                component="a"
-                href="https://t.me/x_release_bot"
-                target="_blank"
-                c="blue"
-                inherit
-              >
-                @x_release_bot
-              </Text>
-            </Text>
-            <Paper p="xs" radius="sm" className={classes.codeBox}>
-              <Group gap="xs" justify="space-between" wrap="nowrap">
-                <Text ff="monospace" size="sm">
-                  /connect {connectCode}
+        {isLoading ? (
+          <Group justify="center" py="xl">
+            <Loader size="sm" />
+          </Group>
+        ) : isConnected ? (
+          <Paper p="md" radius="md" className={classes.connectedBox}>
+            <Group gap="sm">
+              <IconCheck size={20} color="var(--mantine-color-green-6)" />
+              <Text size="sm">
+                Your Telegram account is connected. You will receive
+                notifications via{' '}
+                <Text
+                  component="a"
+                  href="https://t.me/x_release_bot"
+                  target="_blank"
+                  c="blue"
+                  inherit
+                >
+                  @x_release_bot
                 </Text>
-                <CopyButton value={`/connect ${connectCode}`} timeout={2000}>
-                  {({ copied, copy }) => (
-                    <Tooltip label={copied ? 'Copied!' : 'Copy'} withArrow>
-                      <ActionIcon
-                        color={copied ? 'teal' : 'gray'}
-                        variant={copied ? 'filled' : 'subtle'}
-                        size="sm"
-                        onClick={copy}
-                      >
-                        {copied ? (
-                          <IconCheck size={14} />
-                        ) : (
-                          <IconCopy size={14} />
-                        )}
-                      </ActionIcon>
-                    </Tooltip>
-                  )}
-                </CopyButton>
-              </Group>
-            </Paper>
+              </Text>
+            </Group>
           </Paper>
-        </SimpleGrid>
+        ) : (
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+            {/* Method 1 - Primary */}
+            <Paper p="md" radius="md" className={classes.optionPrimary}>
+              <Group gap="xs" mb="xs">
+                <Text size="sm" fw={600}>
+                  Quick Connect
+                </Text>
+                <Badge size="xs" variant="light" color="blue">
+                  Recommended
+                </Badge>
+              </Group>
+              <Text size="xs" c="dimmed" mb="sm">
+                Click to open bot, then tap Start
+              </Text>
+              <Button
+                fullWidth
+                variant="filled"
+                color="blue"
+                leftSection={<IconBrandTelegram size={16} />}
+                rightSection={<IconExternalLink size={14} />}
+                onClick={handleConnectTelegram}
+              >
+                Connect Telegram
+              </Button>
+            </Paper>
+
+            {/* Method 2 - Secondary */}
+            <Paper p="md" radius="md" className={classes.optionSecondary}>
+              <Text size="sm" fw={600} mb="sm">
+                Manual Connect
+              </Text>
+              <Text size="xs" c="dimmed" mb="xs">
+                Send this command to{' '}
+                <Text
+                  component="a"
+                  href="https://t.me/x_release_bot"
+                  target="_blank"
+                  c="blue"
+                  inherit
+                >
+                  @x_release_bot
+                </Text>
+              </Text>
+              <Paper p="xs" radius="sm" className={classes.codeBox}>
+                <Group gap="xs" justify="space-between" wrap="nowrap">
+                  <Text ff="monospace" size="sm">
+                    /connect {connectCode}
+                  </Text>
+                  <CopyButton value={`/connect ${connectCode}`} timeout={2000}>
+                    {({ copied, copy }) => (
+                      <Tooltip label={copied ? 'Copied!' : 'Copy'} withArrow>
+                        <ActionIcon
+                          color={copied ? 'teal' : 'gray'}
+                          variant={copied ? 'filled' : 'subtle'}
+                          size="sm"
+                          onClick={copy}
+                        >
+                          {copied ? (
+                            <IconCheck size={14} />
+                          ) : (
+                            <IconCopy size={14} />
+                          )}
+                        </ActionIcon>
+                      </Tooltip>
+                    )}
+                  </CopyButton>
+                </Group>
+              </Paper>
+            </Paper>
+          </SimpleGrid>
+        )}
       </Card>
 
       {/* Coming Soon */}

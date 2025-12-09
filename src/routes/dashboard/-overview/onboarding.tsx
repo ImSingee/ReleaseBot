@@ -22,21 +22,12 @@ import {
   IconExternalLink,
   IconRocket,
 } from '@tabler/icons-react';
-import { useMemo } from 'react';
 import classes from './onboarding.module.css';
 
 interface OnboardingProps {
   telegramConnected?: boolean;
+  telegramBindId?: string | null;
   hasSubscriptions?: boolean;
-}
-
-function generateConnectCode(): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let code = '';
-  for (let i = 0; i < 8; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return code;
 }
 
 function TelegramConnectModalContent({ connectCode }: { connectCode: string }) {
@@ -120,15 +111,15 @@ function TelegramConnectModalContent({ connectCode }: { connectCode: string }) {
 
 export function Onboarding({
   telegramConnected = false,
+  telegramBindId,
   hasSubscriptions = false,
 }: OnboardingProps) {
-  const connectCode = useMemo(() => generateConnectCode(), []);
-
   const openTelegramModal = () => {
+    if (!telegramBindId) return;
     modals.open({
       title: 'Connect Telegram',
       size: 'lg',
-      children: <TelegramConnectModalContent connectCode={connectCode} />,
+      children: <TelegramConnectModalContent connectCode={telegramBindId} />,
     });
   };
 

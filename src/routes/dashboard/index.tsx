@@ -1,4 +1,5 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
 import {
   ActionIcon,
   Badge,
@@ -28,6 +29,7 @@ import {
   IconTrash,
 } from '@tabler/icons-react';
 import { Onboarding } from './-overview/onboarding';
+import { telegramConnectStatusQueryOptions } from './channels';
 import classes from './index.module.css';
 
 export const Route = createFileRoute('/dashboard/')({
@@ -48,8 +50,6 @@ const RECENT_SUBSCRIPTIONS: Array<{
   lastUpdate: string | null;
 }> = [];
 
-// TODO: Replace with real data from API
-const TELEGRAM_CONNECTED = false;
 const HAS_SUBSCRIPTIONS = RECENT_SUBSCRIPTIONS.length > 0;
 
 const SOURCE_ICONS = {
@@ -67,6 +67,11 @@ const SOURCE_COLORS = {
 };
 
 function DashboardOverview() {
+  const { data: telegramStatus } = useQuery(telegramConnectStatusQueryOptions);
+
+  const telegramConnected = !!telegramStatus?.telegramChatId;
+  const telegramBindId = telegramStatus?.telegramBindId;
+
   return (
     <Stack gap="lg">
       {/* Page Header */}
@@ -111,7 +116,8 @@ function DashboardOverview() {
 
       {/* Onboarding */}
       <Onboarding
-        telegramConnected={TELEGRAM_CONNECTED}
+        telegramConnected={telegramConnected}
+        telegramBindId={telegramBindId}
         hasSubscriptions={HAS_SUBSCRIPTIONS}
       />
 
