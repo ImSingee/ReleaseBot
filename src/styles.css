@@ -8,3 +8,18 @@
 @import '@mantine/nprogress/styles.css';
 
 @import './ui/shadcn-blue-theme/style.css';
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    SF Pro,
+    Segoe UI,
+    Roboto,
+    Arial,
+    sans-serif;
+}
