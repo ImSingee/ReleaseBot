@@ -13,6 +13,7 @@ import {
 import { ulid as genUlid0 } from 'ulid';
 
 import { user } from './auth-schema';
+import type { JsonValue } from 'type-fest';
 
 export * from './auth-schema';
 
@@ -107,7 +108,7 @@ export type SubscriptionSourceConfig =
   | { type: 'ghcr'; image: string }
   | { type: 'npm'; package: string }
   | { type: 'cargo'; crate: string }
-  | { type: 'advanced'; config: Record<string, unknown> }
+  | { type: 'advanced'; config: Record<string, JsonValue> }
   | { type: 'rss'; url: string };
 
 export const subscriptions = pgTable(
@@ -145,6 +146,9 @@ export const subscriptionsRelations = relations(subscriptions, ({ one }) => ({
     references: [user.id],
   }),
 }));
+
+// Type for client use
+export type Subscription = typeof subscriptions.$inferSelect;
 
 /** ================== verification codes ================== */
 export type VerificationCodeType = 'telegram_bind_id';

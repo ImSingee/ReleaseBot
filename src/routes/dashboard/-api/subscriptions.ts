@@ -8,9 +8,13 @@ import { getRequest } from '@tanstack/react-start/server';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import type { SubscriptionSourceConfig } from '~/db/schema';
+import type { Subscription, SubscriptionSourceConfig } from '~/db/schema';
+import type { JsonValue } from 'type-fest';
 import { auth } from '~auth/server';
 import { db, schema } from '~/db';
+
+// Re-export type for client use
+export type { Subscription };
 
 // Get all subscriptions for the current user
 export const getSubscriptions = createServerFn({
@@ -30,7 +34,7 @@ export const getSubscriptions = createServerFn({
     orderBy: (subs, { desc }) => [desc(subs.createdAt)],
   });
 
-  return subscriptions as any;
+  return subscriptions;
 });
 
 export const subscriptionsQueryOptions = queryOptions({
@@ -117,7 +121,7 @@ export const createSubscription = createServerFn({
       case 'advanced':
         sourceConfig = {
           type: 'advanced',
-          config: data.sourceConfig.config as Record<string, unknown>,
+          config: data.sourceConfig.config as Record<string, JsonValue>,
         };
         break;
       case 'rss':
@@ -141,7 +145,7 @@ export const createSubscription = createServerFn({
       })
       .returning();
 
-    return subscription as any;
+    return subscription;
   });
 
 // Update subscription schema
@@ -189,7 +193,7 @@ export const updateSubscription = createServerFn({
       .where(eq(schema.subscriptions.id, data.id))
       .returning();
 
-    return subscription as any;
+    return subscription;
   });
 
 // Delete a subscription
@@ -260,7 +264,7 @@ export const toggleSubscription = createServerFn({
       .where(eq(schema.subscriptions.id, data.id))
       .returning();
 
-    return subscription as any;
+    return subscription;
   });
 
 // React hooks for mutations

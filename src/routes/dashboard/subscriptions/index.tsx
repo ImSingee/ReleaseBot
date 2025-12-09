@@ -133,7 +133,7 @@ function SubscriptionsPage() {
   const deleteMutation = useDeleteSubscription();
   const toggleMutation = useToggleSubscription();
 
-  const filteredSubscriptions = subscriptions.filter((sub) => {
+  const filteredSubscriptions = subscriptions.filter((sub: Subscription) => {
     if (filter !== 'all') {
       if (filter === 'github' && !sub.source.startsWith('github')) return false;
       if (filter !== 'github' && sub.source !== filter) return false;
@@ -237,7 +237,7 @@ function SubscriptionsPage() {
         </Card>
       ) : (
         <Stack gap="sm">
-          {filteredSubscriptions.map((sub) => {
+          {filteredSubscriptions.map((sub: Subscription) => {
             // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
             const Icon = SOURCE_ICONS[sub.source] || IconPackage;
 

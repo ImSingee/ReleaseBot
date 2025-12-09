@@ -25,7 +25,6 @@ import {
   IconRss,
   IconTrash,
 } from '@tabler/icons-react';
-import { toast } from 'sonner';
 import {
   subscriptionsQueryOptions,
   useDeleteSubscription,
@@ -121,7 +120,9 @@ function SubscriptionDetailPage() {
   const deleteMutation = useDeleteSubscription();
   const toggleMutation = useToggleSubscription();
 
-  const subscription = subscriptions.find((sub) => sub.id === id);
+  const subscription = subscriptions.find(
+    (sub: { id: string }) => sub.id === id,
+  );
 
   const handleDelete = async () => {
     if (confirm('Are you sure you want to delete this subscription?')) {
@@ -211,7 +212,7 @@ function SubscriptionDetailPage() {
               <Switch
                 label="Enabled"
                 checked={subscription.enabled}
-                onChange={(e) => {
+                onChange={() => {
                   toggleMutation.mutate({ id: subscription.id });
                 }}
                 disabled={toggleMutation.isPending}
