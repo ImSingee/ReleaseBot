@@ -1,4 +1,5 @@
-import { Link, createFileRoute } from '@tanstack/react-router';
+import { useEffect } from 'react';
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import {
   Box,
   Button,
@@ -22,6 +23,19 @@ export const Route = createFileRoute('/signin')({
 });
 
 function SignInPage() {
+  const navigate = useNavigate();
+
+  // Trigger Google One Tap on mount
+  useEffect(() => {
+    authClient.oneTap({
+      fetchOptions: {
+        onSuccess: () => {
+          navigate({ to: '/dashboard' });
+        },
+      },
+    });
+  }, [navigate]);
+
   const handleGoogleSignIn = async () => {
     await authClient.signIn.social({
       provider: 'google',

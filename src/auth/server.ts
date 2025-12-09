@@ -1,4 +1,5 @@
 import { betterAuth } from 'better-auth/minimal';
+import { oneTap } from 'better-auth/plugins';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { tanstackStartCookies } from 'better-auth/tanstack-start';
 
@@ -23,6 +24,7 @@ export const auth = betterAuth({
   //   },
   // },
   plugins: [
+    oneTap(),
     tanstackStartCookies(), // This should be the last plugin
   ],
 });
