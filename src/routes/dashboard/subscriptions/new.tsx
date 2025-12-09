@@ -26,7 +26,7 @@ import {
   IconRss,
 } from '@tabler/icons-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { useCreateSubscription } from '../-api/subscriptions';
 import classes from './new.module.css';
 
 export const Route = createFileRoute('/dashboard/subscriptions/new')({
@@ -96,6 +96,13 @@ const SOURCE_TYPES = [
 function NewSubscriptionPage() {
   const navigate = useNavigate();
   const [selectedType, setSelectedType] = useState<string | null>(null);
+  const [includePrereleases, setIncludePrereleases] = useState<'yes' | 'no'>(
+    'no',
+  );
+  const [architecture, setArchitecture] = useState<'all' | 'amd64' | 'arm64'>(
+    'all',
+  );
+  const createMutation = useCreateSubscription();
 
   const form = useForm({
     initialValues: {
@@ -122,10 +129,52 @@ function NewSubscriptionPage() {
 
   const selectedSource = SOURCE_TYPES.find((t) => t.value === selectedType);
 
-  const handleSubmit = (_values: typeof form.values) => {
-    // TODO: Implement actual subscription creation
-    toast.success('Subscription created successfully');
-    navigate({ to: '/dashboard/subscriptions' });
+  const handleSubmit = async (values: typeof form.values) => {
+    if (!selectedType) return;
+
+    try {
+      // Build sourceConfig based on source type
+      let sourceConfig: Record<string, unknown> = {};
+
+      if (selectedType === 'advanced') {
+        const parsed = JSON.parse(values.source);
+        sourceConfig = { config: parsed };
+      } else {
+        switch (selectedType) {
+          case 'github-release':
+          case 'github-tag':
+            sourceConfig = { repo: values.source.trim() };
+            break;
+          case 'docker':
+          case 'ghcr':
+            sourceConfig = { image: values.source.trim() };
+            break;
+          case 'npm':
+            sourceConfig = { package: values.source.trim() };
+            break;
+          case 'cargo':
+            sourceConfig = { crate: values.source.trim() };
+            break;
+          case 'rss':
+            sourceConfig = { url: values.source.trim() };
+            break;
+        }
+      }
+
+      await createMutation.mutateAsync({
+        name: values.name.trim() || null,
+        source: selectedType as any,
+        sourceConfig,
+        includePrereleases:
+          selectedType === 'github-release' ? includePrereleases : undefined,
+        architecture: selectedType === 'docker' ? architecture : undefined,
+      });
+
+      navigate({ to: '/dashboard/subscriptions' });
+    } catch (error) {
+      // Error is handled by the mutation hook
+      console.error('Failed to create subscription:', error);
+    }
   };
 
   return (
@@ -251,7 +300,10 @@ function NewSubscriptionPage() {
                     { value: 'no', label: 'No - Only stable releases' },
                     { value: 'yes', label: 'Yes - Include pre-releases' },
                   ]}
-                  defaultValue="no"
+                  value={includePrereleases}
+                  onChange={(value) => {
+                    if (value) setIncludePrereleases(value as 'yes' | 'no');
+                  }}
                 />
               )}
 
@@ -263,7 +315,11 @@ function NewSubscriptionPage() {
                     { value: 'amd64', label: 'AMD64 only' },
                     { value: 'arm64', label: 'ARM64 only' },
                   ]}
-                  defaultValue="all"
+                  value={architecture}
+                  onChange={(value) => {
+                    if (value)
+                      setArchitecture(value as 'all' | 'amd64' | 'arm64');
+                  }}
                 />
               )}
 
@@ -279,6 +335,7 @@ function NewSubscriptionPage() {
                   type="submit"
                   variant="gradient"
                   gradient={{ from: 'violet', to: 'indigo' }}
+                  loading={createMutation.isPending}
                 >
                   Create Subscription
                 </Button>

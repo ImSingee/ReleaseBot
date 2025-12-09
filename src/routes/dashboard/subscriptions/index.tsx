@@ -1,4 +1,5 @@
-import { Link, createFileRoute } from '@tanstack/react-router';
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
 import {
   ActionIcon,
   Badge,
@@ -6,10 +7,12 @@ import {
   Button,
   Card,
   Group,
+  Loader,
   Menu,
   Paper,
   SegmentedControl,
   Stack,
+  Switch,
   Text,
   TextInput,
   ThemeIcon,
@@ -19,56 +22,147 @@ import {
   IconBrandDocker,
   IconBrandGithub,
   IconBrandNpm,
+  IconCode,
   IconDots,
   IconEdit,
   IconExternalLink,
   IconList,
   IconPackage,
   IconPlus,
+  IconRss,
   IconSearch,
   IconTrash,
 } from '@tabler/icons-react';
 import { useState } from 'react';
+import {
+  subscriptionsQueryOptions,
+  useDeleteSubscription,
+  useToggleSubscription,
+} from '../-api/subscriptions';
 import classes from './index.module.css';
+import type { Subscription } from '../-api/subscriptions';
 
 export const Route = createFileRoute('/dashboard/subscriptions/')({
   component: SubscriptionsPage,
 });
 
-// Mock data - replace with real data later
-const SUBSCRIPTIONS: Array<{
-  id: string;
-  name: string;
-  type: 'github' | 'docker' | 'npm' | 'cargo';
-  source: string;
-  lastUpdate: string | null;
-  status: 'active' | 'paused';
-}> = [];
-
-const SOURCE_ICONS = {
-  github: IconBrandGithub,
+const SOURCE_ICONS: Record<string, typeof IconBrandGithub> = {
+  'github-release': IconBrandGithub,
+  'github-tag': IconBrandGithub,
   docker: IconBrandDocker,
+  ghcr: IconBrandGithub,
   npm: IconBrandNpm,
   cargo: IconPackage,
+  advanced: IconCode,
+  rss: IconRss,
 };
 
-const SOURCE_COLORS = {
-  github: 'gray',
+const SOURCE_COLORS: Record<string, string> = {
+  'github-release': 'gray',
+  'github-tag': 'gray',
   docker: 'blue',
+  ghcr: 'gray',
   npm: 'red',
   cargo: 'orange',
+  advanced: 'grape',
+  rss: 'violet',
 };
 
+function getSourceDisplayName(subscription: Subscription): string {
+  const config = subscription.sourceConfig;
+  switch (subscription.source) {
+    case 'github-release':
+    case 'github-tag':
+      return (config as { repo: string }).repo;
+    case 'docker':
+    case 'ghcr':
+      return (config as { image: string }).image;
+    case 'npm':
+      return (config as { package: string }).package;
+    case 'cargo':
+      return (config as { crate: string }).crate;
+    case 'advanced':
+      return 'Advanced Configuration';
+    case 'rss':
+      return (config as { url: string }).url;
+    default:
+      return subscription.source;
+  }
+}
+
+function getSourceUrl(subscription: Subscription): string | null {
+  const config = subscription.sourceConfig;
+  switch (subscription.source) {
+    case 'github-release':
+    case 'github-tag': {
+      const repo = (config as { repo: string }).repo;
+      return `https://github.com/${repo}`;
+    }
+    case 'docker': {
+      const image = (config as { image: string }).image;
+      return `https://hub.docker.com/r/${image}`;
+    }
+    case 'ghcr': {
+      const image = (config as { image: string }).image;
+      return `https://github.com/${image}`;
+    }
+    case 'npm': {
+      const packageName = (config as { package: string }).package;
+      return `https://www.npmjs.com/package/${packageName}`;
+    }
+    case 'cargo': {
+      const crate = (config as { crate: string }).crate;
+      return `https://crates.io/crates/${crate}`;
+    }
+    case 'rss': {
+      return (config as { url: string }).url;
+    }
+    default:
+      return null;
+  }
+}
+
 function SubscriptionsPage() {
+  const navigate = useNavigate();
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
 
-  const filteredSubscriptions = SUBSCRIPTIONS.filter((sub) => {
-    if (filter !== 'all' && sub.type !== filter) return false;
-    if (search && !sub.name.toLowerCase().includes(search.toLowerCase()))
-      return false;
+  const { data: subscriptions = [], isLoading } = useQuery(
+    subscriptionsQueryOptions,
+  );
+  const deleteMutation = useDeleteSubscription();
+  const toggleMutation = useToggleSubscription();
+
+  const filteredSubscriptions = subscriptions.filter((sub) => {
+    if (filter !== 'all') {
+      if (filter === 'github' && !sub.source.startsWith('github')) return false;
+      if (filter !== 'github' && sub.source !== filter) return false;
+    }
+    if (search) {
+      const searchLower = search.toLowerCase();
+      const nameMatch = sub.name?.toLowerCase().includes(searchLower);
+      const sourceMatch = getSourceDisplayName(sub)
+        .toLowerCase()
+        .includes(searchLower);
+      if (!nameMatch && !sourceMatch) return false;
+    }
     return true;
   });
+
+  const handleDelete = async (id: string) => {
+    if (confirm('Are you sure you want to delete this subscription?')) {
+      await deleteMutation.mutateAsync({ id });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <Stack gap="lg" align="center" py="xl">
+        <Loader size="lg" />
+        <Text c="dimmed">Loading subscriptions...</Text>
+      </Stack>
+    );
+  }
 
   return (
     <Stack gap="lg">
@@ -110,6 +204,7 @@ function SubscriptionsPage() {
               { label: 'Docker', value: 'docker' },
               { label: 'npm', value: 'npm' },
               { label: 'Cargo', value: 'cargo' },
+              { label: 'Advanced', value: 'advanced' },
             ]}
           />
         </Group>
@@ -143,8 +238,14 @@ function SubscriptionsPage() {
       ) : (
         <Stack gap="sm">
           {filteredSubscriptions.map((sub) => {
-            const Icon = SOURCE_ICONS[sub.type];
-            const color = SOURCE_COLORS[sub.type];
+            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+            const Icon = SOURCE_ICONS[sub.source] || IconPackage;
+
+            const color = SOURCE_COLORS[sub.source] || 'gray';
+            const sourceUrl = getSourceUrl(sub);
+            const displayName = sub.name || getSourceDisplayName(sub);
+            const sourceDisplay = getSourceDisplayName(sub);
+
             return (
               <Paper
                 key={sub.id}
@@ -152,6 +253,13 @@ function SubscriptionsPage() {
                 radius="md"
                 withBorder
                 className={classes.subscriptionItem}
+                onClick={() =>
+                  navigate({
+                    to: '/dashboard/subscriptions/$id',
+                    params: { id: sub.id },
+                  })
+                }
+                style={{ cursor: 'pointer' }}
               >
                 <Group justify="space-between" wrap="nowrap">
                   <Group
@@ -170,44 +278,74 @@ function SubscriptionsPage() {
                     <Box style={{ flex: 1, minWidth: 0 }}>
                       <Group gap="xs">
                         <Text fw={500} lineClamp={1}>
-                          {sub.name}
+                          {displayName}
                         </Text>
                         <Badge
                           size="xs"
                           variant="light"
-                          color={sub.status === 'active' ? 'green' : 'gray'}
+                          color={sub.enabled ? 'green' : 'gray'}
                         >
-                          {sub.status}
+                          {sub.enabled ? 'active' : 'paused'}
                         </Badge>
                       </Group>
                       <Text size="sm" c="dimmed" lineClamp={1}>
-                        {sub.source}
+                        {sourceDisplay}
                       </Text>
                     </Box>
                   </Group>
                   <Group gap="xs" wrap="nowrap">
-                    {sub.lastUpdate && (
+                    {sub.lastVersion && (
                       <Badge size="sm" variant="light" color="violet">
-                        {sub.lastUpdate}
+                        {sub.lastVersion}
                       </Badge>
                     )}
+                    <Box onClick={(e) => e.stopPropagation()}>
+                      <Switch
+                        checked={sub.enabled}
+                        onChange={() => {
+                          toggleMutation.mutate({ id: sub.id });
+                        }}
+                        disabled={toggleMutation.isPending}
+                        size="sm"
+                      />
+                    </Box>
                     <Menu position="bottom-end" withArrow>
                       <Menu.Target>
-                        <ActionIcon variant="subtle">
+                        <ActionIcon
+                          variant="subtle"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <IconDots size={18} />
                         </ActionIcon>
                       </Menu.Target>
                       <Menu.Dropdown>
-                        <Menu.Item leftSection={<IconExternalLink size={14} />}>
-                          View Source
-                        </Menu.Item>
-                        <Menu.Item leftSection={<IconEdit size={14} />}>
+                        {sourceUrl && (
+                          <Menu.Item
+                            leftSection={<IconExternalLink size={14} />}
+                            component="a"
+                            href={sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            View Source
+                          </Menu.Item>
+                        )}
+                        <Menu.Item
+                          leftSection={<IconEdit size={14} />}
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           Edit
                         </Menu.Item>
                         <Menu.Divider />
                         <Menu.Item
                           leftSection={<IconTrash size={14} />}
                           color="red"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDelete(sub.id);
+                          }}
+                          disabled={deleteMutation.isPending}
                         >
                           Delete
                         </Menu.Item>

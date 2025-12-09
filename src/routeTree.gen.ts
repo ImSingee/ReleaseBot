@@ -18,6 +18,7 @@ import { Route as DashboardSettingsRouteImport } from './routes/dashboard/settin
 import { Route as DashboardChannelsRouteImport } from './routes/dashboard/channels'
 import { Route as DashboardSubscriptionsIndexRouteImport } from './routes/dashboard/subscriptions/index'
 import { Route as DashboardSubscriptionsNewRouteImport } from './routes/dashboard/subscriptions/new'
+import { Route as DashboardSubscriptionsIdRouteImport } from './routes/dashboard/subscriptions/$id'
 import { Route as ApiTelegramCallbackRouteImport } from './routes/api/telegram/callback'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
@@ -68,6 +69,12 @@ const DashboardSubscriptionsNewRoute =
     path: '/subscriptions/new',
     getParentRoute: () => DashboardRoute,
   } as any)
+const DashboardSubscriptionsIdRoute =
+  DashboardSubscriptionsIdRouteImport.update({
+    id: '/subscriptions/$id',
+    path: '/subscriptions/$id',
+    getParentRoute: () => DashboardRoute,
+  } as any)
 const ApiTelegramCallbackRoute = ApiTelegramCallbackRouteImport.update({
   id: '/api/telegram/callback',
   path: '/api/telegram/callback',
@@ -89,6 +96,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/telegram/callback': typeof ApiTelegramCallbackRoute
+  '/dashboard/subscriptions/$id': typeof DashboardSubscriptionsIdRoute
   '/dashboard/subscriptions/new': typeof DashboardSubscriptionsNewRoute
   '/dashboard/subscriptions': typeof DashboardSubscriptionsIndexRoute
 }
@@ -101,6 +109,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/telegram/callback': typeof ApiTelegramCallbackRoute
+  '/dashboard/subscriptions/$id': typeof DashboardSubscriptionsIdRoute
   '/dashboard/subscriptions/new': typeof DashboardSubscriptionsNewRoute
   '/dashboard/subscriptions': typeof DashboardSubscriptionsIndexRoute
 }
@@ -115,6 +124,7 @@ export interface FileRoutesById {
   '/dashboard/': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/telegram/callback': typeof ApiTelegramCallbackRoute
+  '/dashboard/subscriptions/$id': typeof DashboardSubscriptionsIdRoute
   '/dashboard/subscriptions/new': typeof DashboardSubscriptionsNewRoute
   '/dashboard/subscriptions/': typeof DashboardSubscriptionsIndexRoute
 }
@@ -130,6 +140,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/api/auth/$'
     | '/api/telegram/callback'
+    | '/dashboard/subscriptions/$id'
     | '/dashboard/subscriptions/new'
     | '/dashboard/subscriptions'
   fileRoutesByTo: FileRoutesByTo
@@ -142,6 +153,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/api/auth/$'
     | '/api/telegram/callback'
+    | '/dashboard/subscriptions/$id'
     | '/dashboard/subscriptions/new'
     | '/dashboard/subscriptions'
   id:
@@ -155,6 +167,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/api/auth/$'
     | '/api/telegram/callback'
+    | '/dashboard/subscriptions/$id'
     | '/dashboard/subscriptions/new'
     | '/dashboard/subscriptions/'
   fileRoutesById: FileRoutesById
@@ -233,6 +246,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSubscriptionsNewRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/subscriptions/$id': {
+      id: '/dashboard/subscriptions/$id'
+      path: '/subscriptions/$id'
+      fullPath: '/dashboard/subscriptions/$id'
+      preLoaderRoute: typeof DashboardSubscriptionsIdRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/api/telegram/callback': {
       id: '/api/telegram/callback'
       path: '/api/telegram/callback'
@@ -254,6 +274,7 @@ interface DashboardRouteChildren {
   DashboardChannelsRoute: typeof DashboardChannelsRoute
   DashboardSettingsRoute: typeof DashboardSettingsRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
+  DashboardSubscriptionsIdRoute: typeof DashboardSubscriptionsIdRoute
   DashboardSubscriptionsNewRoute: typeof DashboardSubscriptionsNewRoute
   DashboardSubscriptionsIndexRoute: typeof DashboardSubscriptionsIndexRoute
 }
@@ -262,6 +283,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardChannelsRoute: DashboardChannelsRoute,
   DashboardSettingsRoute: DashboardSettingsRoute,
   DashboardIndexRoute: DashboardIndexRoute,
+  DashboardSubscriptionsIdRoute: DashboardSubscriptionsIdRoute,
   DashboardSubscriptionsNewRoute: DashboardSubscriptionsNewRoute,
   DashboardSubscriptionsIndexRoute: DashboardSubscriptionsIndexRoute,
 }
