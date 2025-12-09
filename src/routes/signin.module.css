@@ -1,0 +1,121 @@
+.root {
+  min-height: 100vh;
+  background: var(--mantine-color-body);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.root::before {
+  content: '';
+  position: absolute;
+  top: -30%;
+  right: -20%;
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(
+    circle,
+    rgba(139, 92, 246, 0.15) 0%,
+    transparent 60%
+  );
+  animation: float 12s ease-in-out infinite;
+}
+
+.root::after {
+  content: '';
+  position: absolute;
+  bottom: -20%;
+  left: -10%;
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(
+    circle,
+    rgba(99, 102, 241, 0.1) 0%,
+    transparent 60%
+  );
+  animation: float 15s ease-in-out infinite reverse;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-20px) scale(1.05);
+  }
+}
+
+.card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 420px;
+  margin: var(--mantine-spacing-md);
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+}
+
+.title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.googleButton {
+  font-weight: 500;
+  transition: all 200ms ease;
+}
+
+.googleButton:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.25);
+}
+
+.notice {
+  line-height: 1.6;
+}
+
+.backLink {
+  position: absolute;
+  top: var(--mantine-spacing-xl);
+  left: var(--mantine-spacing-xl);
+  z-index: 10;
+}
+
+/* Light mode specific */
+@mixin light {
+  .root::before {
+    background: radial-gradient(
+      circle,
+      rgba(139, 92, 246, 0.12) 0%,
+      transparent 60%
+    );
+  }
+
+  .root::after {
+    background: radial-gradient(
+      circle,
+      rgba(99, 102, 241, 0.08) 0%,
+      transparent 60%
+    );
+  }
+
+  .card:hover {
+    box-shadow: 0 12px 24px rgba(139, 92, 246, 0.12);
+  }
+}
+
+/* Dark mode specific */
+@mixin dark {
+  .card:hover {
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.3);
+  }
+}
