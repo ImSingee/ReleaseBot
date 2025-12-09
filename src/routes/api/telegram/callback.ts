@@ -33,7 +33,7 @@ export const Route = createFileRoute('/api/telegram/callback')({
           if (text.startsWith('/start ')) {
             const bindCode = text.slice(7).trim();
             if (bindCode) {
-              await handleBindCommand(chatId, bindCode);
+              await handleBindCommand(chatId, bindCode, message.from);
             } else {
               await sendTelegramMessage(
                 chatId,
@@ -57,7 +57,7 @@ export const Route = createFileRoute('/api/telegram/callback')({
           if (text.startsWith('/connect ')) {
             const bindCode = text.slice(9).trim();
             if (bindCode) {
-              await handleBindCommand(chatId, bindCode);
+              await handleBindCommand(chatId, bindCode, message.from);
             } else {
               await sendTelegramMessage(
                 chatId,

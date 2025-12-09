@@ -2,11 +2,22 @@ import { and, eq } from 'drizzle-orm';
 import { sendTelegramMessage } from './telegram';
 import { db, schema } from '~/db';
 
+type TelegramUser = {
+  id: number;
+  first_name: string;
+  last_name?: string;
+  username?: string;
+};
+
 type BindResult =
   | { success: true }
   | { success: false; error: 'invalid_code' | 'already_bound' };
 
-export async function handleBindCommand(chatId: number, bindCode: string) {
+export async function handleBindCommand(
+  chatId: number,
+  bindCode: string,
+  from: TelegramUser,
+) {
   const chatIdStr = String(chatId);
 
   const result = await db.transaction(async (tx): Promise<BindResult> => {
@@ -44,11 +55,15 @@ export async function handleBindCommand(chatId: number, bindCode: string) {
       ),
     });
 
+    const info = {
+      from,
+    };
+
     if (userChannel) {
       // Update existing channel
       await tx
         .update(schema.notificationChannels)
-        .set({ telegramChatId: chatIdStr })
+        .set({ telegramChatId: chatIdStr, info })
         .where(eq(schema.notificationChannels.id, userChannel.id));
     } else {
       // Create new channel
@@ -56,7 +71,7 @@ export async function handleBindCommand(chatId: number, bindCode: string) {
         userId,
         name: 'Telegram',
         type: 'telegram',
-        info: {},
+        info,
         telegramChatId: chatIdStr,
       });
     }
