@@ -1,6 +1,28 @@
-.instructionBox {
-  background-color: var(--mantine-color-blue-light);
-  border: 1px solid var(--mantine-color-blue-light-color);
+.optionPrimary {
+  background-color: light-dark(
+    var(--mantine-color-blue-0),
+    var(--mantine-color-blue-9)
+  );
+  border: 1px solid
+    light-dark(var(--mantine-color-blue-2), var(--mantine-color-blue-7));
+}
+
+.optionSecondary {
+  background-color: light-dark(
+    var(--mantine-color-gray-0),
+    var(--mantine-color-dark-6)
+  );
+  border: 1px solid
+    light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4));
+}
+
+.codeBox {
+  background-color: light-dark(
+    var(--mantine-color-white),
+    var(--mantine-color-dark-7)
+  );
+  border: 1px solid
+    light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
 }
 
 .comingSoonCard {

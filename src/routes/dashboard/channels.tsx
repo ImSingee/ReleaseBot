@@ -1,27 +1,47 @@
 import { createFileRoute } from '@tanstack/react-router';
 import {
+  ActionIcon,
   Badge,
   Box,
   Button,
   Card,
+  CopyButton,
   Group,
   Paper,
+  SimpleGrid,
   Stack,
   Text,
   ThemeIcon,
   Title,
+  Tooltip,
 } from '@mantine/core';
-import { IconBrandTelegram } from '@tabler/icons-react';
+import {
+  IconBrandTelegram,
+  IconCheck,
+  IconCopy,
+  IconExternalLink,
+} from '@tabler/icons-react';
+import { useMemo } from 'react';
 import classes from './channels.module.css';
 
 export const Route = createFileRoute('/dashboard/channels')({
   component: ChannelsPage,
 });
 
+function generateConnectCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 8; i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
+}
+
 function ChannelsPage() {
+  const connectCode = useMemo(() => generateConnectCode(), []);
+
   const handleConnectTelegram = () => {
-    // TODO: Implement Telegram bot connection
-    window.open('https://t.me/ReleaseBot', '_blank');
+    window.open('https://t.me/x_release_bot?start=' + connectCode, '_blank');
   };
 
   return (
@@ -36,45 +56,88 @@ function ChannelsPage() {
 
       {/* Telegram Channel */}
       <Card withBorder radius="md" p="lg">
-        <Group justify="space-between" wrap="wrap" gap="md">
-          <Group gap="md">
-            <ThemeIcon size={48} radius="md" variant="light" color="blue">
-              <IconBrandTelegram size={24} />
-            </ThemeIcon>
-            <Box>
-              <Text fw={600}>Telegram</Text>
-              <Text size="sm" c="dimmed">
-                Receive instant notifications via Telegram bot
-              </Text>
-            </Box>
-          </Group>
-
-          <Button
-            variant="gradient"
-            gradient={{ from: 'blue', to: 'cyan' }}
-            leftSection={<IconBrandTelegram size={16} />}
-            onClick={handleConnectTelegram}
-          >
-            Connect Telegram
-          </Button>
+        <Group gap="md" mb="lg">
+          <ThemeIcon size={48} radius="md" variant="light" color="blue">
+            <IconBrandTelegram size={24} />
+          </ThemeIcon>
+          <Box>
+            <Text fw={600}>Telegram</Text>
+            <Text size="sm" c="dimmed">
+              Receive instant notifications via Telegram bot
+            </Text>
+          </Box>
         </Group>
 
-        <Paper p="md" mt="md" radius="sm" className={classes.instructionBox}>
-          <Stack gap="xs">
-            <Text size="sm" fw={500}>
-              How to connect:
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+          {/* Method 1 - Primary */}
+          <Paper p="md" radius="md" className={classes.optionPrimary}>
+            <Group gap="xs" mb="xs">
+              <Text size="sm" fw={600}>
+                Quick Connect
+              </Text>
+              <Badge size="xs" variant="light" color="blue">
+                Recommended
+              </Badge>
+            </Group>
+            <Text size="xs" c="dimmed" mb="sm">
+              Click to open bot, then tap Start
             </Text>
-            <Text size="sm" c="dimmed">
-              1. Click &quot;Connect Telegram&quot; to open the bot
+            <Button
+              fullWidth
+              variant="filled"
+              color="blue"
+              leftSection={<IconBrandTelegram size={16} />}
+              rightSection={<IconExternalLink size={14} />}
+              onClick={handleConnectTelegram}
+            >
+              Connect Telegram
+            </Button>
+          </Paper>
+
+          {/* Method 2 - Secondary */}
+          <Paper p="md" radius="md" className={classes.optionSecondary}>
+            <Text size="sm" fw={600} mb="sm">
+              Manual Connect
             </Text>
-            <Text size="sm" c="dimmed">
-              2. Start a conversation with @ReleaseBot
+            <Text size="xs" c="dimmed" mb="xs">
+              Send this command to{' '}
+              <Text
+                component="a"
+                href="https://t.me/x_release_bot"
+                target="_blank"
+                c="blue"
+                inherit
+              >
+                @x_release_bot
+              </Text>
             </Text>
-            <Text size="sm" c="dimmed">
-              3. Send the /connect command to link your account
-            </Text>
-          </Stack>
-        </Paper>
+            <Paper p="xs" radius="sm" className={classes.codeBox}>
+              <Group gap="xs" justify="space-between" wrap="nowrap">
+                <Text ff="monospace" size="sm">
+                  /connect {connectCode}
+                </Text>
+                <CopyButton value={`/connect ${connectCode}`} timeout={2000}>
+                  {({ copied, copy }) => (
+                    <Tooltip label={copied ? 'Copied!' : 'Copy'} withArrow>
+                      <ActionIcon
+                        color={copied ? 'teal' : 'gray'}
+                        variant={copied ? 'filled' : 'subtle'}
+                        size="sm"
+                        onClick={copy}
+                      >
+                        {copied ? (
+                          <IconCheck size={14} />
+                        ) : (
+                          <IconCopy size={14} />
+                        )}
+                      </ActionIcon>
+                    </Tooltip>
+                  )}
+                </CopyButton>
+              </Group>
+            </Paper>
+          </Paper>
+        </SimpleGrid>
       </Card>
 
       {/* Coming Soon */}
