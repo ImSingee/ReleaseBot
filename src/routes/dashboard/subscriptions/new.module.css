@@ -22,6 +22,13 @@
   z-index: 1;
 }
 
+.comingSoon {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  z-index: 1;
+}
+
 .sourceOption:hover {
   background-color: var(--mantine-color-default-hover);
   border-color: var(--mantine-color-violet-5);
@@ -30,4 +37,14 @@
 .sourceOption[data-selected] {
   background-color: var(--mantine-color-violet-light);
   border-color: var(--mantine-color-violet-5);
+}
+
+.sourceOption[data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.sourceOption[data-disabled]:hover {
+  background-color: transparent;
+  border-color: var(--mantine-color-default-border);
 }

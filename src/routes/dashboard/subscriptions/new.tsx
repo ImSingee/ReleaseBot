@@ -1,5 +1,6 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import {
+  Badge,
   Box,
   Button,
   Card,
@@ -8,6 +9,7 @@ import {
   Stack,
   Text,
   TextInput,
+  Textarea,
   ThemeIcon,
   Title,
   UnstyledButton,
@@ -19,6 +21,7 @@ import {
   IconBrandGithub,
   IconBrandNpm,
   IconCheck,
+  IconCode,
   IconPackage,
   IconRss,
 } from '@tabler/icons-react';
@@ -74,11 +77,19 @@ const SOURCE_TYPES = [
     placeholder: 'crate name (e.g., serde)',
   },
   {
+    value: 'advanced',
+    label: 'Advanced',
+    icon: IconCode,
+    color: 'grape',
+    placeholder: 'JSON configuration',
+  },
+  {
     value: 'rss',
     label: 'Custom RSS',
     icon: IconRss,
     color: 'violet',
     placeholder: 'RSS feed URL',
+    comingSoon: true,
   },
 ];
 
@@ -92,7 +103,20 @@ function NewSubscriptionPage() {
       name: '',
     },
     validate: {
-      source: (value) => (value.trim() ? null : 'Source is required'),
+      source: (value) => {
+        if (!value.trim()) {
+          return 'Source is required';
+        }
+        if (selectedType === 'advanced') {
+          try {
+            JSON.parse(value);
+            return null;
+          } catch {
+            return 'Invalid JSON format';
+          }
+        }
+        return null;
+      },
     },
   });
 
@@ -134,12 +158,14 @@ function NewSubscriptionPage() {
           <Box className={classes.sourceGrid}>
             {SOURCE_TYPES.map((source) => {
               const isSelected = selectedType === source.value;
+              const isDisabled = source.comingSoon;
               return (
                 <UnstyledButton
                   key={source.value}
-                  onClick={() => setSelectedType(source.value)}
+                  onClick={() => !isDisabled && setSelectedType(source.value)}
                   className={classes.sourceOption}
                   data-selected={isSelected || undefined}
+                  data-disabled={isDisabled || undefined}
                 >
                   <Group gap="sm">
                     <ThemeIcon
@@ -147,13 +173,28 @@ function NewSubscriptionPage() {
                       radius="md"
                       variant={isSelected ? 'filled' : 'light'}
                       color={source.color}
+                      style={{ opacity: isDisabled ? 0.5 : 1 }}
                     >
                       <source.icon size={20} />
                     </ThemeIcon>
-                    <Text fw={500} size="sm">
+                    <Text
+                      fw={500}
+                      size="sm"
+                      style={{ opacity: isDisabled ? 0.5 : 1 }}
+                    >
                       {source.label}
                     </Text>
                   </Group>
+                  {source.comingSoon && (
+                    <Badge
+                      size="xs"
+                      variant="light"
+                      color="gray"
+                      className={classes.comingSoon}
+                    >
+                      Coming Soon
+                    </Badge>
+                  )}
                   {isSelected && (
                     <ThemeIcon
                       size={20}
@@ -179,12 +220,23 @@ function NewSubscriptionPage() {
             <Stack gap="md">
               <Text fw={600}>2. Configure Subscription</Text>
 
-              <TextInput
-                label="Source"
-                placeholder={selectedSource.placeholder}
-                required
-                {...form.getInputProps('source')}
-              />
+              {selectedType === 'advanced' ? (
+                <Textarea
+                  label="JSON Configuration"
+                  placeholder='{"type": "custom", "config": {...}}'
+                  rows={10}
+                  resize="vertical"
+                  required
+                  {...form.getInputProps('source')}
+                />
+              ) : (
+                <TextInput
+                  label="Source"
+                  placeholder={selectedSource.placeholder}
+                  required
+                  {...form.getInputProps('source')}
+                />
+              )}
 
               <TextInput
                 label="Display Name (optional)"
