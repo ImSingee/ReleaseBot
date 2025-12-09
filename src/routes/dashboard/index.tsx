@@ -29,7 +29,7 @@ import {
   IconTrash,
 } from '@tabler/icons-react';
 import { Onboarding } from './-overview/onboarding';
-import { telegramConnectStatusQueryOptions } from './channels';
+import { telegramConnectStatusQueryOptions } from './-api/telegram.connect_status';
 import classes from './index.module.css';
 
 export const Route = createFileRoute('/dashboard/')({

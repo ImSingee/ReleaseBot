@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
 import { and, eq } from 'drizzle-orm';
@@ -72,4 +73,10 @@ export const getTelegramConnectStatus = createServerFn({
     telegramChatId: null,
     telegramBindId: verification.code,
   };
+});
+
+export const telegramConnectStatusQueryOptions = queryOptions({
+  queryKey: ['telegram', 'connect_status'],
+  queryFn: () => getTelegramConnectStatus(),
+  refetchOnWindowFocus: true,
 });

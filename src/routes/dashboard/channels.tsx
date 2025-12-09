@@ -23,14 +23,8 @@ import {
   IconCopy,
   IconExternalLink,
 } from '@tabler/icons-react';
-import { getTelegramConnectStatus } from './-api/telegram.connect_status';
+import { telegramConnectStatusQueryOptions } from './-api/telegram.connect_status';
 import classes from './channels.module.css';
-import type { TelegramConnectStatus } from './-api/telegram.connect_status';
-
-export const telegramConnectStatusQueryOptions = {
-  queryKey: ['telegram', 'connect_status'],
-  queryFn: (): Promise<TelegramConnectStatus> => getTelegramConnectStatus(),
-};
 
 export const Route = createFileRoute('/dashboard/channels')({
   component: ChannelsPage,
