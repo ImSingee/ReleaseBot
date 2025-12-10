@@ -17,6 +17,7 @@ import {
   TextInput,
   ThemeIcon,
   Title,
+  Tooltip,
 } from '@mantine/core';
 import {
   IconBrandDocker,
@@ -331,12 +332,18 @@ function SubscriptionsPage() {
                             View Source
                           </Menu.Item>
                         )}
-                        <Menu.Item
-                          leftSection={<IconEdit size={14} />}
-                          onClick={(e) => e.stopPropagation()}
+                        <Tooltip
+                          label="Editing is not supported. You can delete and recreate instead."
+                          position="left"
                         >
-                          Edit
-                        </Menu.Item>
+                          <Menu.Item
+                            leftSection={<IconEdit size={14} />}
+                            onClick={(e) => e.stopPropagation()}
+                            disabled
+                          >
+                            Edit
+                          </Menu.Item>
+                        </Tooltip>
                         <Menu.Divider />
                         <Menu.Item
                           leftSection={<IconTrash size={14} />}
