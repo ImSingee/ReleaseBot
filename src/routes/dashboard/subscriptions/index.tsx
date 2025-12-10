@@ -240,9 +240,11 @@ function SubscriptionsPage() {
                           {sub.enabled ? 'active' : 'paused'}
                         </Badge>
                       </Group>
-                      <Text size="sm" c="dimmed" lineClamp={1}>
-                        {sourceDisplay}
-                      </Text>
+                      {sourceDisplay && sourceDisplay !== displayName && (
+                        <Text size="sm" c="dimmed" lineClamp={1}>
+                          {sourceDisplay}
+                        </Text>
+                      )}
                     </Box>
                   </Group>
                   <Group gap="xs" wrap="nowrap">
