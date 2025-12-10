@@ -177,22 +177,8 @@ function ChannelsPage() {
             More Channels Coming Soon
           </Text>
           <Text size="sm" c="dimmed">
-            We&apos;re working on adding more notification channels:
+            We&apos;re working on adding more notification channels ...
           </Text>
-          <Group gap="sm">
-            <Badge variant="outline" color="gray">
-              Email
-            </Badge>
-            <Badge variant="outline" color="gray">
-              Discord
-            </Badge>
-            <Badge variant="outline" color="gray">
-              Slack
-            </Badge>
-            <Badge variant="outline" color="gray">
-              Webhook
-            </Badge>
-          </Group>
         </Stack>
       </Card>
     </Stack>
