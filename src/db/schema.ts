@@ -106,26 +106,20 @@ export type SubscriptionSourceType =
 export type SubscriptionSourceConfig =
   | {
       type: 'github-release';
-      owner: string;
-      repo: string;
-      ignorePreRelease?: boolean;
+      params: { owner: string; repo: string; ignorePreRelease?: boolean };
     }
-  | { type: 'github-tag'; owner: string; repo: string }
-  | { type: 'github-commit'; owner: string; repo: string }
+  | { type: 'github-tag'; params: { owner: string; repo: string } }
+  | { type: 'github-commit'; params: { owner: string; repo: string } }
   | {
       type: 'dockerhub-image-tag';
-      owner: string;
-      image: string;
-      arch?: string;
+      params: { owner: string; image: string; arch?: string };
     }
   | {
       type: 'ghcr-image-tag';
-      owner: string;
-      image: string;
-      arch?: string;
+      params: { owner: string; image: string; arch?: string };
     }
-  | { type: 'npm-version'; org?: string; package: string }
-  | { type: 'cargo-version'; crate: string };
+  | { type: 'npm-version'; params: { org?: string; package: string } }
+  | { type: 'cargo-version'; params: { crate: string } };
 
 export const subscriptions = pgTable(
   'subscriptions',

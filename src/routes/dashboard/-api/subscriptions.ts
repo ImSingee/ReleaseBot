@@ -81,52 +81,66 @@ export const createSubscription = createServerFn({
       case 'github-release':
         sourceConfig = {
           type: 'github-release',
-          owner: data.sourceConfig.owner as string,
-          repo: data.sourceConfig.repo as string,
-          ignorePreRelease: data.ignorePreRelease,
+          params: {
+            owner: data.sourceConfig.owner as string,
+            repo: data.sourceConfig.repo as string,
+            ignorePreRelease: data.ignorePreRelease,
+          },
         };
         break;
       case 'github-tag':
         sourceConfig = {
           type: 'github-tag',
-          owner: data.sourceConfig.owner as string,
-          repo: data.sourceConfig.repo as string,
+          params: {
+            owner: data.sourceConfig.owner as string,
+            repo: data.sourceConfig.repo as string,
+          },
         };
         break;
       case 'github-commit':
         sourceConfig = {
           type: 'github-commit',
-          owner: data.sourceConfig.owner as string,
-          repo: data.sourceConfig.repo as string,
+          params: {
+            owner: data.sourceConfig.owner as string,
+            repo: data.sourceConfig.repo as string,
+          },
         };
         break;
       case 'dockerhub-image-tag':
         sourceConfig = {
           type: 'dockerhub-image-tag',
-          owner: data.sourceConfig.owner as string,
-          image: data.sourceConfig.image as string,
-          arch: data.arch,
+          params: {
+            owner: data.sourceConfig.owner as string,
+            image: data.sourceConfig.image as string,
+            arch: data.arch,
+          },
         };
         break;
       case 'ghcr-image-tag':
         sourceConfig = {
           type: 'ghcr-image-tag',
-          owner: data.sourceConfig.owner as string,
-          image: data.sourceConfig.image as string,
-          arch: data.arch,
+          params: {
+            owner: data.sourceConfig.owner as string,
+            image: data.sourceConfig.image as string,
+            arch: data.arch,
+          },
         };
         break;
       case 'npm-version':
         sourceConfig = {
           type: 'npm-version',
-          org: (data.sourceConfig.org as string) || undefined,
-          package: data.sourceConfig.package as string,
+          params: {
+            org: (data.sourceConfig.org as string) || undefined,
+            package: data.sourceConfig.package as string,
+          },
         };
         break;
       case 'cargo-version':
         sourceConfig = {
           type: 'cargo-version',
-          crate: data.sourceConfig.crate as string,
+          params: {
+            crate: data.sourceConfig.crate as string,
+          },
         };
         break;
       default:

@@ -34,14 +34,16 @@ export function getSourceDisplayName(config: SubscriptionSourceConfig): string {
     case 'github-release':
     case 'github-tag':
     case 'github-commit':
-      return `${config.owner}/${config.repo}`;
+      return `${config.params.owner}/${config.params.repo}`;
     case 'dockerhub-image-tag':
     case 'ghcr-image-tag':
-      return `${config.owner}/${config.image}`;
+      return `${config.params.owner}/${config.params.image}`;
     case 'npm-version':
-      return config.org ? `${config.org}/${config.package}` : config.package;
+      return config.params.org
+        ? `${config.params.org}/${config.params.package}`
+        : config.params.package;
     case 'cargo-version':
-      return config.crate;
+      return config.params.crate;
   }
 }
 
@@ -53,22 +55,22 @@ export function getSourceUrl(config: SubscriptionSourceConfig): string | null {
     case 'github-release':
     case 'github-tag':
     case 'github-commit':
-      return `https://github.com/${config.owner}/${config.repo}`;
+      return `https://github.com/${config.params.owner}/${config.params.repo}`;
     case 'dockerhub-image-tag':
-      if (config.owner === '_' || config.owner === 'library') {
-        return `https://hub.docker.com/_/${config.image}`;
+      if (config.params.owner === '_' || config.params.owner === 'library') {
+        return `https://hub.docker.com/_/${config.params.image}`;
       }
-      return `https://hub.docker.com/r/${config.owner}/${config.image}`;
+      return `https://hub.docker.com/r/${config.params.owner}/${config.params.image}`;
     case 'ghcr-image-tag':
-      return `https://github.com/${config.owner}/${config.image}/pkgs/container/${config.image}`;
+      return `https://github.com/${config.params.owner}/${config.params.image}/pkgs/container/${config.params.image}`;
     case 'npm-version': {
-      const packageName = config.org
-        ? `${config.org}/${config.package}`
-        : config.package;
+      const packageName = config.params.org
+        ? `${config.params.org}/${config.params.package}`
+        : config.params.package;
       return `https://www.npmjs.com/package/${packageName}`;
     }
     case 'cargo-version':
-      return `https://crates.io/crates/${config.crate}`;
+      return `https://crates.io/crates/${config.params.crate}`;
   }
 }
 
