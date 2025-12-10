@@ -14,13 +14,13 @@ import {
   Title,
 } from '@mantine/core';
 import {
+  IconAlertTriangle,
   IconBell,
   IconCreditCard,
   IconTrash,
   IconUser,
 } from '@tabler/icons-react';
 import { modals } from '@mantine/modals';
-import { toast } from 'sonner';
 import classes from './settings.module.css';
 
 export const Route = createFileRoute('/dashboard/settings')({
@@ -33,20 +33,45 @@ function SettingsPage() {
   const { session } = routeApi.useLoaderData();
 
   const handleDeleteAccount = () => {
-    modals.openConfirmModal({
-      title: 'Delete Account',
-      children: (
-        <Text size="sm">
-          Are you sure you want to delete your account? This action cannot be
-          undone. All your subscriptions will be permanently deleted.
-        </Text>
+    modals.open({
+      title: (
+        <Group gap="xs">
+          <IconAlertTriangle size={20} color="var(--mantine-color-orange-6)" />
+          <Text fw={600}>Delete Account</Text>
+        </Group>
       ),
-      labels: { confirm: 'Delete Account', cancel: 'Cancel' },
-      confirmProps: { color: 'red' },
-      onConfirm: () => {
-        // TODO: Implement account deletion
-        toast.error('Account deletion is not implemented yet');
-      },
+      children: (
+        <Stack gap="md">
+          <Text size="sm">
+            Account deletion is currently only available by contacting our
+            support team.
+          </Text>
+          <Box
+            p="sm"
+            style={{
+              backgroundColor: 'var(--mantine-color-red-light)',
+              borderRadius: 'var(--mantine-radius-sm)',
+            }}
+          >
+            <Text size="sm" c="red.7">
+              <Text component="span" fw={600}>
+                Important:
+              </Text>{' '}
+              Once your account is deleted, you will not be able to register
+              again with the same email address.
+            </Text>
+          </Box>
+          <Button
+            component="a"
+            href="/support"
+            variant="light"
+            fullWidth
+            onClick={() => modals.closeAll()}
+          >
+            Contact Support
+          </Button>
+        </Stack>
+      ),
     });
   };
 
