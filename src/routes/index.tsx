@@ -156,7 +156,7 @@ function LandingPage() {
               >
                 Get Started
               </Button>
-              <Button
+              {/* <Button
                 component="a"
                 href="https://t.me/ReleaseBotChannel"
                 target="_blank"
@@ -164,7 +164,7 @@ function LandingPage() {
                 variant="default"
               >
                 Join Channel
-              </Button>
+              </Button> */}
             </Group>
           </Stack>
         </Container>
