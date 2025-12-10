@@ -41,6 +41,12 @@ importers:
       '@mantine/spotlight':
         specifier: ^8.3.10
         version: 8.3.10(@mantine/core@8.3.10(@mantine/hooks@8.3.10(react@19.2.1))(@types/react@19.2.7)(react-dom@19.2.1(react@19.2.1))(react@19.2.1))(@mantine/hooks@8.3.10(react@19.2.1))(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
+      '@restatedev/restate-sdk':
+        specifier: ^1.9.1
+        version: 1.9.1
+      '@restatedev/restate-sdk-zod':
+        specifier: ^1.9.1
+        version: 1.9.1(zod@4.1.13)
       '@tabler/icons-react':
         specifier: ^3.35.0
         version: 3.35.0(react@19.2.1)
@@ -132,6 +138,9 @@ importers:
       drizzle-kit:
         specifier: ^0.31.8
         version: 0.31.8
+      esbuild:
+        specifier: ^0.27.1
+        version: 0.27.1
       eslint:
         specifier: ^9.39.1
         version: 9.39.1(jiti@2.6.1)
@@ -1350,6 +1359,20 @@ packages:
         optional: true
       react-redux:
         optional: true
+
+  '@restatedev/restate-sdk-core@1.9.1':
+    resolution: {integrity: sha512-/ISSWBF0YAH0mhIhnd6VFuFLMp6AckdfGyfU+CdJDccysxH1qp0QuI5oJ5UArexoFTI6LXrWkYg2/nZebO96gA==}
+    engines: {node: '>= 20.19'}
+
+  '@restatedev/restate-sdk-zod@1.9.1':
+    resolution: {integrity: sha512-tlYiYfMZGzckA3pKY6zmdZ6pc65ko0gg/AkDGAhKDYpMBXDAGW9S/Ge/jlduRVPCU1PXykZM1ZIL8+0oU0Hojg==}
+    engines: {node: '>= 20.19'}
+    peerDependencies:
+      zod: ^3.25.0 || ^4.0.0
+
+  '@restatedev/restate-sdk@1.9.1':
+    resolution: {integrity: sha512-8w6t7cG5mXMgI+YPxIuPuplVX12lKbgne1byzmkQtif9lpPT6gjd7ce1EmWrUtsD25WCL+lf4iKU/usfqaXQCg==}
+    engines: {node: '>= 20.19'}
 
   '@rolldown/pluginutils@1.0.0-beta.40':
     resolution: {integrity: sha512-s3GeJKSQOwBlzdUrj4ISjJj5SfSh+aqn0wjOar4Bx95iV1ETI7F6S/5hLcfAxZ9kXDcyrAkxPlqmd1ZITttf+w==}
@@ -5788,6 +5811,16 @@ snapshots:
     optionalDependencies:
       react: 19.2.1
       react-redux: 9.2.0(@types/react@19.2.7)(react@19.2.1)(redux@5.0.1)
+
+  '@restatedev/restate-sdk-core@1.9.1': {}
+
+  '@restatedev/restate-sdk-zod@1.9.1(zod@4.1.13)':
+    dependencies:
+      zod: 4.1.13
+
+  '@restatedev/restate-sdk@1.9.1':
+    dependencies:
+      '@restatedev/restate-sdk-core': 1.9.1
 
   '@rolldown/pluginutils@1.0.0-beta.40': {}
 

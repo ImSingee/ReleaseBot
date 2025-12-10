@@ -154,6 +154,28 @@ The project uses [Better Auth](https://www.better-auth.com/) for authentication.
 
 You can use the context7 mcp tool with the library id `/better-auth/better-auth` to load (or search) docs.
 
+### Restate
+
+The project uses [Restate](https://restate.dev/) for durable execution and workflow orchestration. It provides automatic retries, state management, and resilient execution for distributed systems.
+
+- Server code: `src/restate/` directory
+- Main entry: `src/restate/app.ts`
+- Utilities: `src/restate/utils.ts`
+- Port: 9080 (default)
+
+Commands:
+
+- `pnpm dev:restate` - Start Restate server in development mode with hot reload (tsx watch)
+- `pnpm build:restate` - Build Restate server for production (outputs to `dist/restate/app.js`)
+
+Read `.ai/restate.md` for SDK rules and patterns including:
+
+- Service types (Service, Virtual Object, Workflow)
+- Context operations (state, communication, side effects)
+- Durable timers, awakeables, and promises
+- Error handling (Terminal vs retryable errors)
+- Zod schema integration with `@restatedev/restate-sdk-zod`
+
 ### Context7
 
 If you need to get some other documentations that you don't know exactly, you can use the context7 mcp tool.
