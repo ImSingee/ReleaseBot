@@ -1,5 +1,4 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
 import {
   ActionIcon,
   Badge,
@@ -29,7 +28,6 @@ import {
   IconTrash,
 } from '@tabler/icons-react';
 import { Onboarding } from './-overview/onboarding';
-import { telegramConnectStatusQueryOptions } from './-api/telegram.connect_status';
 import classes from './index.module.css';
 
 export const Route = createFileRoute('/dashboard/')({
@@ -50,8 +48,6 @@ const RECENT_SUBSCRIPTIONS: Array<{
   lastUpdate: string | null;
 }> = [];
 
-const HAS_SUBSCRIPTIONS = RECENT_SUBSCRIPTIONS.length > 0;
-
 const SOURCE_ICONS = {
   github: IconBrandGithub,
   docker: IconBrandDocker,
@@ -67,11 +63,6 @@ const SOURCE_COLORS = {
 };
 
 function DashboardOverview() {
-  const { data: telegramStatus } = useQuery(telegramConnectStatusQueryOptions);
-
-  const telegramConnected = !!telegramStatus?.telegramChatId;
-  const telegramBindId = telegramStatus?.telegramBindId;
-
   return (
     <Stack gap="lg">
       {/* Page Header */}
@@ -114,12 +105,8 @@ function DashboardOverview() {
         ))}
       </SimpleGrid>
 
-      {/* Onboarding */}
-      <Onboarding
-        telegramConnected={telegramConnected}
-        telegramBindId={telegramBindId}
-        hasSubscriptions={HAS_SUBSCRIPTIONS}
-      />
+      {/* Onboarding - self-contained, fetches its own data */}
+      <Onboarding />
 
       {/* Recent Subscriptions */}
       <Card withBorder radius="md" p="lg">
