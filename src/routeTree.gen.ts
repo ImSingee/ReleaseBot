@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SupportRouteImport } from './routes/support'
+import { Route as SponsorRouteImport } from './routes/sponsor'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as R404RouteImport } from './routes/404'
@@ -26,6 +27,11 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 const SupportRoute = SupportRouteImport.update({
   id: '/support',
   path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SponsorRoute = SponsorRouteImport.update({
+  id: '/sponsor',
+  path: '/sponsor',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SigninRoute = SigninRouteImport.update({
@@ -97,6 +103,7 @@ export interface FileRoutesByFullPath {
   '/404': typeof R404Route
   '/dashboard': typeof DashboardRouteWithChildren
   '/signin': typeof SigninRoute
+  '/sponsor': typeof SponsorRoute
   '/support': typeof SupportRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
@@ -111,6 +118,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/404': typeof R404Route
   '/signin': typeof SigninRoute
+  '/sponsor': typeof SponsorRoute
   '/support': typeof SupportRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
@@ -127,6 +135,7 @@ export interface FileRoutesById {
   '/404': typeof R404Route
   '/dashboard': typeof DashboardRouteWithChildren
   '/signin': typeof SigninRoute
+  '/sponsor': typeof SponsorRoute
   '/support': typeof SupportRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
@@ -144,6 +153,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/dashboard'
     | '/signin'
+    | '/sponsor'
     | '/support'
     | '/dashboard/channels'
     | '/dashboard/settings'
@@ -158,6 +168,7 @@ export interface FileRouteTypes {
     | '/'
     | '/404'
     | '/signin'
+    | '/sponsor'
     | '/support'
     | '/dashboard/channels'
     | '/dashboard/settings'
@@ -173,6 +184,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/dashboard'
     | '/signin'
+    | '/sponsor'
     | '/support'
     | '/dashboard/channels'
     | '/dashboard/settings'
@@ -189,6 +201,7 @@ export interface RootRouteChildren {
   R404Route: typeof R404Route
   DashboardRoute: typeof DashboardRouteWithChildren
   SigninRoute: typeof SigninRoute
+  SponsorRoute: typeof SponsorRoute
   SupportRoute: typeof SupportRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiTelegramCallbackRoute: typeof ApiTelegramCallbackRoute
@@ -201,6 +214,13 @@ declare module '@tanstack/react-router' {
       path: '/support'
       fullPath: '/support'
       preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sponsor': {
+      id: '/sponsor'
+      path: '/sponsor'
+      fullPath: '/sponsor'
+      preLoaderRoute: typeof SponsorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/signin': {
@@ -317,6 +337,7 @@ const rootRouteChildren: RootRouteChildren = {
   R404Route: R404Route,
   DashboardRoute: DashboardRouteWithChildren,
   SigninRoute: SigninRoute,
+  SponsorRoute: SponsorRoute,
   SupportRoute: SupportRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiTelegramCallbackRoute: ApiTelegramCallbackRoute,

@@ -356,12 +356,7 @@ function LandingPage() {
               >
                 Roadmap
               </Anchor>
-              <Anchor
-                href="https://github.com/sponsors/example"
-                target="_blank"
-                size="sm"
-                c="dimmed"
-              >
+              <Anchor component={Link} to="/sponsor" size="sm" c="dimmed">
                 Sponsor
               </Anchor>
               <Anchor component={Link} to="/support" size="sm" c="dimmed">

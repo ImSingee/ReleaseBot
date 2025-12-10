@@ -1,4 +1,4 @@
-import { createFileRoute, getRouteApi } from '@tanstack/react-router';
+import { Link, createFileRoute, getRouteApi } from '@tanstack/react-router';
 import {
   Avatar,
   Badge,
@@ -150,10 +150,10 @@ function SettingsPage() {
               <Button
                 variant="gradient"
                 gradient={{ from: 'pink', to: 'violet' }}
-                component="a"
-                href="/support"
+                component={Link}
+                to="/sponsor"
               >
-                Upgrade to Sponsor
+                Sponsor
               </Button>
             )}
           </Group>
