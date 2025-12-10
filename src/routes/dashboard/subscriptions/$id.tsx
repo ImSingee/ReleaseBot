@@ -2,6 +2,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
   ActionIcon,
+  Anchor,
   Badge,
   Box,
   Button,
@@ -16,12 +17,7 @@ import {
   ThemeIcon,
   Title,
 } from '@mantine/core';
-import {
-  IconArrowLeft,
-  IconExternalLink,
-  IconPencil,
-  IconTrash,
-} from '@tabler/icons-react';
+import { IconArrowLeft, IconPencil, IconTrash } from '@tabler/icons-react';
 import { modals } from '@mantine/modals';
 import {
   subscriptionsQueryOptions,
@@ -183,15 +179,6 @@ function SubscriptionDetailPage() {
         <Stack gap="md">
           <Title order={4}>Details</Title>
 
-          <Group gap="xs" align="flex-start">
-            <Text fw={500} size="sm" style={{ minWidth: 120 }}>
-              Source Type:
-            </Text>
-            <Badge variant="light" color={color}>
-              {subscription.source}
-            </Badge>
-          </Group>
-
           <Group gap="xs" align="center">
             <Text fw={500} size="sm" style={{ minWidth: 120 }}>
               Display Name:
@@ -207,33 +194,39 @@ function SubscriptionDetailPage() {
             </ActionIcon>
           </Group>
 
+          <Group gap="xs" align="flex-start">
+            <Text fw={500} size="sm" style={{ minWidth: 120 }}>
+              Source Type:
+            </Text>
+            <Badge variant="light" color={color}>
+              {subscription.source}
+            </Badge>
+          </Group>
+
+          <Group gap="xs" align="flex-start">
+            <Text fw={500} size="sm" style={{ minWidth: 120 }}>
+              Params:
+            </Text>
+            <Code block style={{ flex: 1, maxWidth: '100%' }}>
+              {JSON.stringify(subscription.sourceConfig.params, null, 2)}
+            </Code>
+          </Group>
+
           {sourceUrl && (
             <Group gap="xs" align="flex-start">
               <Text fw={500} size="sm" style={{ minWidth: 120 }}>
                 Source URL:
               </Text>
-              <Button
-                component="a"
+              <Anchor
                 href={sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                variant="subtle"
-                size="xs"
-                leftSection={<IconExternalLink size={14} />}
+                size="sm"
               >
-                Open Source
-              </Button>
+                {sourceUrl}
+              </Anchor>
             </Group>
           )}
-
-          <Group gap="xs" align="flex-start">
-            <Text fw={500} size="sm" style={{ minWidth: 120 }}>
-              Configuration:
-            </Text>
-            <Code block style={{ flex: 1, maxWidth: '100%' }}>
-              {JSON.stringify(subscription.sourceConfig, null, 2)}
-            </Code>
-          </Group>
 
           {subscription.lastVersion && (
             <Group gap="xs" align="flex-start">
