@@ -71,8 +71,9 @@ function SubscriptionsPage() {
     if (search) {
       const searchLower = search.toLowerCase();
       const nameMatch = sub.name?.toLowerCase().includes(searchLower);
-      const sourceMatch = getSourceDisplayName(sub.sourceConfig)
-        .toLowerCase()
+      const sourceDisplayName = getSourceDisplayName(sub.sourceConfig);
+      const sourceMatch = sourceDisplayName
+        ?.toLowerCase()
         .includes(searchLower);
       if (!nameMatch && !sourceMatch) return false;
     }

@@ -2,6 +2,7 @@ import {
   IconBrandDocker,
   IconBrandGithub,
   IconBrandNpm,
+  IconCode,
   IconPackage,
 } from '@tabler/icons-react';
 import type { Subscription, SubscriptionSourceConfig } from '~/db/schema';
@@ -14,6 +15,7 @@ export const SOURCE_ICONS: Record<string, typeof IconBrandGithub> = {
   'ghcr-image-tag': IconBrandGithub,
   'npm-version': IconBrandNpm,
   'cargo-version': IconPackage,
+  advanced: IconCode,
 };
 
 export const SOURCE_COLORS: Record<string, string> = {
@@ -24,12 +26,15 @@ export const SOURCE_COLORS: Record<string, string> = {
   'ghcr-image-tag': 'gray',
   'npm-version': 'red',
   'cargo-version': 'orange',
+  advanced: 'grape',
 };
 
 /**
  * Get source display name based on source config
  */
-export function getSourceDisplayName(config: SubscriptionSourceConfig): string {
+export function getSourceDisplayName(
+  config: SubscriptionSourceConfig,
+): string | undefined {
   switch (config.type) {
     case 'github-release':
     case 'github-tag':
@@ -44,6 +49,9 @@ export function getSourceDisplayName(config: SubscriptionSourceConfig): string {
         : config.params.package;
     case 'cargo-version':
       return config.params.crate;
+    case 'advanced':
+      // Advanced type doesn't have a standard display name
+      return undefined;
   }
 }
 
@@ -71,6 +79,9 @@ export function getSourceUrl(config: SubscriptionSourceConfig): string | null {
     }
     case 'cargo-version':
       return `https://crates.io/crates/${config.params.crate}`;
+    case 'advanced':
+      // Advanced type doesn't have a standard source URL
+      return null;
   }
 }
 
@@ -78,7 +89,11 @@ export function getSourceUrl(config: SubscriptionSourceConfig): string | null {
  * Get display name for a subscription (custom name or source display name)
  */
 export function getSubscriptionDisplayName(subscription: Subscription): string {
-  return subscription.name || getSourceDisplayName(subscription.sourceConfig);
+  return (
+    subscription.name ||
+    getSourceDisplayName(subscription.sourceConfig) ||
+    'Advanced Subscription'
+  );
 }
 
 /**

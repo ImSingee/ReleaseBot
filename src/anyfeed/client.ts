@@ -15,6 +15,11 @@ if (!ANYFEED_URL) {
 export function sourceConfigToDynamicRequest(
   config: SubscriptionSourceConfig,
 ): DynamicRequest {
+  // For advanced type, use the body directly as it's already a DynamicRequest
+  if (config.type === 'advanced') {
+    return config.body as DynamicRequest;
+  }
+
   return {
     source: {
       type: 'module',

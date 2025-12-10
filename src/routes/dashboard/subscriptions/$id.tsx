@@ -226,10 +226,22 @@ function SubscriptionDetailPage() {
 
           <Group gap="xs" align="flex-start">
             <Text fw={500} size="sm" style={{ minWidth: 120 }}>
-              Params:
+              {subscription.sourceConfig.type === 'advanced'
+                ? 'Config:'
+                : 'Params:'}
             </Text>
             <Code block style={{ flex: 1, maxWidth: '100%' }}>
-              {JSON.stringify(subscription.sourceConfig.params, null, 2)}
+              {subscription.sourceConfig.type === 'advanced'
+                ? JSON.stringify(subscription.sourceConfig.body, null, 2)
+                : JSON.stringify(
+                    (
+                      subscription.sourceConfig as {
+                        params: Record<string, unknown>;
+                      }
+                    ).params,
+                    null,
+                    2,
+                  )}
             </Code>
           </Group>
 

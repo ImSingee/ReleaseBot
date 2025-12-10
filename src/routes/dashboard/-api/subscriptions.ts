@@ -54,6 +54,7 @@ const CreateSubscriptionSchema = z.object({
     'ghcr-image-tag',
     'npm-version',
     'cargo-version',
+    'advanced',
   ]),
   sourceConfig: z.record(z.string(), z.unknown()),
   ignorePreRelease: z.boolean().optional(),
@@ -142,6 +143,12 @@ export const createSubscription = createServerFn({
           params: {
             crate: data.sourceConfig.crate as string,
           },
+        };
+        break;
+      case 'advanced':
+        sourceConfig = {
+          type: 'advanced',
+          body: data.sourceConfig.body as Record<string, unknown>,
         };
         break;
       default:
@@ -295,7 +302,8 @@ export function useCreateSubscription() {
         | 'dockerhub-image-tag'
         | 'ghcr-image-tag'
         | 'npm-version'
-        | 'cargo-version';
+        | 'cargo-version'
+        | 'advanced';
       sourceConfig: Record<string, unknown>;
       ignorePreRelease?: boolean;
       arch?: string;

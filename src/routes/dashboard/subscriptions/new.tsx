@@ -1,5 +1,6 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import {
+  Badge,
   Box,
   Button,
   Card,
@@ -8,6 +9,7 @@ import {
   Stack,
   Text,
   TextInput,
+  Textarea,
   ThemeIcon,
   Title,
   UnstyledButton,
@@ -19,7 +21,9 @@ import {
   IconBrandGithub,
   IconBrandNpm,
   IconCheck,
+  IconCode,
   IconPackage,
+  IconRss,
 } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useCreateSubscription } from '../-api/subscriptions';
@@ -29,11 +33,32 @@ export const Route = createFileRoute('/dashboard/subscriptions/new')({
   component: NewSubscriptionPage,
 });
 
+type SourceField =
+  | 'owner'
+  | 'repo'
+  | 'image'
+  | 'package'
+  | 'org'
+  | 'crate'
+  | 'jsonConfig'
+  | 'ignorePreRelease'
+  | 'arch';
+
+type SourceType = {
+  value: string;
+  label: string;
+  icon: typeof IconBrandGithub;
+  color: string;
+  description: string;
+  fields: Array<SourceField>;
+  comingSoon?: boolean;
+};
+
 /**
  * Source types aligned with anyfeed API module IDs
  * @see https://anyfeed.zeabur.app/_/modules
  */
-const SOURCE_TYPES = [
+const SOURCE_TYPES: Array<SourceType> = [
   {
     value: 'github-release',
     label: 'GitHub Release',
@@ -90,6 +115,23 @@ const SOURCE_TYPES = [
     description: 'Track versions of a Rust crate',
     fields: ['crate'],
   },
+  {
+    value: 'advanced',
+    label: 'Advanced',
+    icon: IconCode,
+    color: 'grape',
+    description: 'Configure a custom anyfeed source with JSON',
+    fields: ['jsonConfig'],
+  },
+  {
+    value: 'rss',
+    label: 'Custom RSS',
+    icon: IconRss,
+    color: 'violet',
+    description: 'Subscribe to a custom RSS feed',
+    fields: [],
+    comingSoon: true,
+  },
 ];
 
 function NewSubscriptionPage() {
@@ -107,11 +149,20 @@ function NewSubscriptionPage() {
       package: '',
       org: '',
       crate: '',
+      // Advanced JSON configuration
+      jsonConfig: '',
       // Options
       ignorePreRelease: false,
       arch: '',
     },
     validate: {
+      name: (value) => {
+        // Display name is required for advanced type
+        if (selectedType === 'advanced' && !value.trim()) {
+          return 'Display name is required for advanced subscriptions';
+        }
+        return null;
+      },
       owner: (value) => {
         const source = SOURCE_TYPES.find((t) => t.value === selectedType);
         if (source?.fields.includes('owner') && !value.trim()) {
@@ -147,6 +198,20 @@ function NewSubscriptionPage() {
         }
         return null;
       },
+      jsonConfig: (value) => {
+        if (selectedType === 'advanced') {
+          if (!value.trim()) {
+            return 'JSON configuration is required';
+          }
+          try {
+            JSON.parse(value);
+            return null;
+          } catch {
+            return 'Invalid JSON format';
+          }
+        }
+        return null;
+      },
     },
   });
 
@@ -179,6 +244,10 @@ function NewSubscriptionPage() {
           break;
         case 'cargo-version':
           sourceConfig.crate = values.crate.trim();
+          break;
+        case 'advanced':
+          // Parse the JSON and use it directly as the body
+          sourceConfig.body = JSON.parse(values.jsonConfig);
           break;
       }
 
@@ -234,12 +303,14 @@ function NewSubscriptionPage() {
           <Box className={classes.sourceGrid}>
             {SOURCE_TYPES.map((source) => {
               const isSelected = selectedType === source.value;
+              const isDisabled = source.comingSoon === true;
               return (
                 <UnstyledButton
                   key={source.value}
-                  onClick={() => setSelectedType(source.value)}
+                  onClick={() => !isDisabled && setSelectedType(source.value)}
                   className={classes.sourceOption}
                   data-selected={isSelected || undefined}
+                  data-disabled={isDisabled || undefined}
                 >
                   <Group gap="sm">
                     <ThemeIcon
@@ -247,13 +318,28 @@ function NewSubscriptionPage() {
                       radius="md"
                       variant={isSelected ? 'filled' : 'light'}
                       color={source.color}
+                      style={{ opacity: isDisabled ? 0.5 : 1 }}
                     >
                       <source.icon size={20} />
                     </ThemeIcon>
-                    <Text fw={500} size="sm">
+                    <Text
+                      fw={500}
+                      size="sm"
+                      style={{ opacity: isDisabled ? 0.5 : 1 }}
+                    >
                       {source.label}
                     </Text>
                   </Group>
+                  {source.comingSoon && (
+                    <Badge
+                      size="xs"
+                      variant="light"
+                      color="gray"
+                      className={classes.comingSoon}
+                    >
+                      Coming Soon
+                    </Badge>
+                  )}
                   {isSelected && (
                     <ThemeIcon
                       size={20}
@@ -349,10 +435,34 @@ function NewSubscriptionPage() {
                 />
               )}
 
-              {/* Display Name - always shown */}
+              {/* JSON Config field - for Advanced */}
+              {selectedSource.fields.includes('jsonConfig') && (
+                <Textarea
+                  label="JSON Configuration"
+                  description="Raw anyfeed Dynamic API request body"
+                  placeholder={`{
+  "source": {
+    "type": "module",
+    "id": "github-release",
+    "params": { "owner": "facebook", "repo": "react" }
+  }
+}`}
+                  rows={10}
+                  resize="vertical"
+                  required
+                  {...form.getInputProps('jsonConfig')}
+                />
+              )}
+
+              {/* Display Name - required for advanced, optional for others */}
               <TextInput
-                label="Display Name (optional)"
+                label={
+                  selectedType === 'advanced'
+                    ? 'Display Name'
+                    : 'Display Name (optional)'
+                }
                 placeholder="Custom name for this subscription"
+                required={selectedType === 'advanced'}
                 {...form.getInputProps('name')}
               />
 

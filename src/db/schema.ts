@@ -101,7 +101,8 @@ export type SubscriptionSourceType =
   | 'dockerhub-image-tag'
   | 'ghcr-image-tag'
   | 'npm-version'
-  | 'cargo-version';
+  | 'cargo-version'
+  | 'advanced';
 
 export type SubscriptionSourceConfig =
   | {
@@ -119,7 +120,13 @@ export type SubscriptionSourceConfig =
       params: { owner: string; image: string; arch?: string };
     }
   | { type: 'npm-version'; params: { org?: string; package: string } }
-  | { type: 'cargo-version'; params: { crate: string } };
+  | { type: 'cargo-version'; params: { crate: string } }
+  | {
+      type: 'advanced';
+      /** Raw DynamicRequest body for anyfeed API */
+
+      body: Record<string, any>;
+    };
 
 export const subscriptions = pgTable(
   'subscriptions',
@@ -145,7 +152,7 @@ export const subscriptions = pgTable(
     index('subscriptions_enabled_idx').on(table.enabled),
     check(
       'subscriptions_source_check',
-      sql`source IN ('github-release', 'github-tag', 'github-commit', 'dockerhub-image-tag', 'ghcr-image-tag', 'npm-version', 'cargo-version')`,
+      sql`source IN ('github-release', 'github-tag', 'github-commit', 'dockerhub-image-tag', 'ghcr-image-tag', 'npm-version', 'cargo-version', 'advanced')`,
     ),
   ],
 );
