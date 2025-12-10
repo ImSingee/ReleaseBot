@@ -57,6 +57,13 @@
       "when": 1765369678003,
       "tag": "0007_odd_blue_shield",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1765370529823,
+      "tag": "0008_stale_hobgoblin",
+      "breakpoints": true
     }
   ]
 }

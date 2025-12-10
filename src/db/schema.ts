@@ -6,6 +6,7 @@ import {
   index,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
@@ -166,6 +167,36 @@ export const subscriptionsRelations = relations(subscriptions, ({ one }) => ({
 
 // Type for client use
 export type Subscription = typeof subscriptions.$inferSelect;
+
+/** ================== notification stats ================== */
+/**
+ * Daily notification statistics per user (UTC date)
+ */
+export const notificationStats = pgTable(
+  'notification_stats',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, RESTRICT),
+    /** UTC date in YYYY-MM-DD format */
+    date: text().notNull(),
+    /** Number of notifications sent on this date */
+    count: text().notNull().default('0'),
+    createdAt,
+    updatedAt,
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.date] })],
+);
+
+export const notificationStatsRelations = relations(
+  notificationStats,
+  ({ one }) => ({
+    user: one(user, {
+      fields: [notificationStats.userId],
+      references: [user.id],
+    }),
+  }),
+);
 
 /** ================== verification codes ================== */
 export type VerificationCodeType = 'telegram_bind_id';

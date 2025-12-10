@@ -27,18 +27,15 @@ import {
   IconPlus,
   IconTrash,
 } from '@tabler/icons-react';
+import { toast } from 'sonner';
 import { Onboarding } from './-overview/onboarding';
+import { getOverviewStats } from './-api/overview';
 import classes from './index.module.css';
 
 export const Route = createFileRoute('/dashboard/')({
   component: DashboardOverview,
+  loader: () => getOverviewStats(),
 });
-
-// Mock data - replace with real data later
-const STATS = [
-  { label: 'Subscriptions', value: '0', icon: IconList, color: 'violet' },
-  { label: 'Notifications Today', value: '0', icon: IconBell, color: 'blue' },
-];
 
 const RECENT_SUBSCRIPTIONS: Array<{
   id: string;
@@ -62,6 +59,78 @@ const SOURCE_COLORS = {
   cargo: 'orange',
 };
 
+function StatCard({
+  label,
+  value,
+  icon: Icon,
+  color,
+}: {
+  label: string;
+  value: string;
+  icon: typeof IconList;
+  color: string;
+}) {
+  return (
+    <Group justify="space-between">
+      <div>
+        <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+          {label}
+        </Text>
+        <Text size="xl" fw={700} mt={4}>
+          {value}
+        </Text>
+      </div>
+      <ThemeIcon size={48} radius="md" variant="light" color={color}>
+        <Icon size={24} />
+      </ThemeIcon>
+    </Group>
+  );
+}
+
+function StatsCards() {
+  const stats = Route.useLoaderData();
+
+  return (
+    <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md">
+      <Paper
+        component={Link}
+        to="/dashboard/subscriptions"
+        p="md"
+        radius="md"
+        withBorder
+        className={classes.statCard}
+        style={{ textDecoration: 'none', color: 'inherit' }}
+      >
+        <StatCard
+          label="Subscriptions"
+          value={stats.subscriptionsCount.toString()}
+          icon={IconList}
+          color="violet"
+        />
+      </Paper>
+      <Paper
+        p="md"
+        radius="md"
+        withBorder
+        className={classes.statCard}
+        style={{ cursor: 'pointer' }}
+        onClick={() =>
+          toast.info(
+            'We do not store historical push data, only statistics are saved.',
+          )
+        }
+      >
+        <StatCard
+          label="Notifications Today"
+          value={stats.notificationsTodayCount.toString()}
+          icon={IconBell}
+          color="blue"
+        />
+      </Paper>
+    </SimpleGrid>
+  );
+}
+
 function DashboardOverview() {
   return (
     <Stack gap="lg">
@@ -74,36 +143,7 @@ function DashboardOverview() {
       </Box>
 
       {/* Stats Cards */}
-      <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md">
-        {STATS.map((stat) => (
-          <Paper
-            key={stat.label}
-            p="md"
-            radius="md"
-            withBorder
-            className={classes.statCard}
-          >
-            <Group justify="space-between">
-              <div>
-                <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
-                  {stat.label}
-                </Text>
-                <Text size="xl" fw={700} mt={4}>
-                  {stat.value}
-                </Text>
-              </div>
-              <ThemeIcon
-                size={48}
-                radius="md"
-                variant="light"
-                color={stat.color}
-              >
-                <stat.icon size={24} />
-              </ThemeIcon>
-            </Group>
-          </Paper>
-        ))}
-      </SimpleGrid>
+      <StatsCards />
 
       {/* Onboarding - self-contained, fetches its own data */}
       <Onboarding />
