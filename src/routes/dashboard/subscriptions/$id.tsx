@@ -1,6 +1,7 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
+  ActionIcon,
   Badge,
   Box,
   Button,
@@ -11,106 +12,34 @@ import {
   Stack,
   Switch,
   Text,
+  TextInput,
   ThemeIcon,
   Title,
 } from '@mantine/core';
 import {
   IconArrowLeft,
-  IconBrandDocker,
-  IconBrandGithub,
-  IconBrandNpm,
   IconExternalLink,
-  IconPackage,
+  IconPencil,
   IconTrash,
 } from '@tabler/icons-react';
+import { modals } from '@mantine/modals';
 import {
   subscriptionsQueryOptions,
   useDeleteSubscription,
   useToggleSubscription,
+  useUpdateSubscription,
 } from '../-api/subscriptions';
+import {
+  getSourceColor,
+  getSourceDisplayName,
+  getSourceIcon,
+  getSourceUrl,
+  getSubscriptionDisplayName,
+} from './-utils';
 
 export const Route = createFileRoute('/dashboard/subscriptions/$id')({
   component: SubscriptionDetailPage,
 });
-
-const SOURCE_ICONS: Record<string, typeof IconBrandGithub> = {
-  'github-release': IconBrandGithub,
-  'github-tag': IconBrandGithub,
-  'github-commit': IconBrandGithub,
-  'dockerhub-image-tag': IconBrandDocker,
-  'ghcr-image-tag': IconBrandGithub,
-  'npm-version': IconBrandNpm,
-  'cargo-version': IconPackage,
-};
-
-const SOURCE_COLORS: Record<string, string> = {
-  'github-release': 'gray',
-  'github-tag': 'gray',
-  'github-commit': 'gray',
-  'dockerhub-image-tag': 'blue',
-  'ghcr-image-tag': 'gray',
-  'npm-version': 'red',
-  'cargo-version': 'orange',
-};
-
-function getSourceDisplayName(subscription: any): string {
-  const config = subscription.sourceConfig;
-  switch (subscription.source) {
-    case 'github-release':
-    case 'github-tag':
-    case 'github-commit': {
-      const c = config as { owner: string; repo: string };
-      return `${c.owner}/${c.repo}`;
-    }
-    case 'dockerhub-image-tag':
-    case 'ghcr-image-tag': {
-      const c = config as { owner: string; image: string };
-      return `${c.owner}/${c.image}`;
-    }
-    case 'npm-version': {
-      const c = config as { org?: string; package: string };
-      return c.org ? `${c.org}/${c.package}` : c.package;
-    }
-    case 'cargo-version':
-      return (config as { crate: string }).crate;
-    default:
-      return subscription.source;
-  }
-}
-
-function getSourceUrl(subscription: any): string | null {
-  const config = subscription.sourceConfig;
-  switch (subscription.source) {
-    case 'github-release':
-    case 'github-tag':
-    case 'github-commit': {
-      const c = config as { owner: string; repo: string };
-      return `https://github.com/${c.owner}/${c.repo}`;
-    }
-    case 'dockerhub-image-tag': {
-      const c = config as { owner: string; image: string };
-      if (c.owner === '_' || c.owner === 'library') {
-        return `https://hub.docker.com/_/${c.image}`;
-      }
-      return `https://hub.docker.com/r/${c.owner}/${c.image}`;
-    }
-    case 'ghcr-image-tag': {
-      const c = config as { owner: string; image: string };
-      return `https://github.com/${c.owner}/${c.image}/pkgs/container/${c.image}`;
-    }
-    case 'npm-version': {
-      const c = config as { org?: string; package: string };
-      const packageName = c.org ? `${c.org}/${c.package}` : c.package;
-      return `https://www.npmjs.com/package/${packageName}`;
-    }
-    case 'cargo-version': {
-      const crate = (config as { crate: string }).crate;
-      return `https://crates.io/crates/${crate}`;
-    }
-    default:
-      return null;
-  }
-}
 
 function SubscriptionDetailPage() {
   const { id } = Route.useParams();
@@ -120,6 +49,7 @@ function SubscriptionDetailPage() {
   );
   const deleteMutation = useDeleteSubscription();
   const toggleMutation = useToggleSubscription();
+  const updateMutation = useUpdateSubscription();
 
   const subscription = subscriptions.find(
     (sub: { id: string }) => sub.id === id,
@@ -130,6 +60,32 @@ function SubscriptionDetailPage() {
       await deleteMutation.mutateAsync({ id });
       navigate({ to: '/dashboard/subscriptions' });
     }
+  };
+
+  const handleRename = () => {
+    if (!subscription) return;
+    const currentName = getSubscriptionDisplayName(subscription);
+    let newName = currentName;
+    modals.openConfirmModal({
+      title: 'Rename Subscription',
+      children: (
+        <TextInput
+          label="Display Name"
+          defaultValue={currentName}
+          onChange={(e) => {
+            newName = e.currentTarget.value;
+          }}
+          data-autofocus
+        />
+      ),
+      labels: { confirm: 'Save', cancel: 'Cancel' },
+      onConfirm: () => {
+        updateMutation.mutate({
+          id: subscription.id,
+          name: newName.trim() || null,
+        });
+      },
+    });
   };
 
   if (isLoading) {
@@ -163,13 +119,11 @@ function SubscriptionDetailPage() {
     );
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-  const Icon = SOURCE_ICONS[subscription.source] || IconPackage;
-
-  const color = SOURCE_COLORS[subscription.source] || 'gray';
-  const sourceUrl = getSourceUrl(subscription);
-  const displayName = subscription.name || getSourceDisplayName(subscription);
-  const sourceDisplay = getSourceDisplayName(subscription);
+  const Icon = getSourceIcon(subscription.source);
+  const color = getSourceColor(subscription.source);
+  const sourceUrl = getSourceUrl(subscription.sourceConfig);
+  const displayName = getSubscriptionDisplayName(subscription);
+  const sourceDisplay = getSourceDisplayName(subscription.sourceConfig);
 
   return (
     <Stack gap="lg">
@@ -238,11 +192,19 @@ function SubscriptionDetailPage() {
             </Badge>
           </Group>
 
-          <Group gap="xs" align="flex-start">
+          <Group gap="xs" align="center">
             <Text fw={500} size="sm" style={{ minWidth: 120 }}>
               Display Name:
             </Text>
-            <Text size="sm">{subscription.name || '(Not set)'}</Text>
+            <Text size="sm">{displayName}</Text>
+            <ActionIcon
+              variant="subtle"
+              size="sm"
+              onClick={handleRename}
+              title="Rename"
+            >
+              <IconPencil size={14} />
+            </ActionIcon>
           </Group>
 
           {sourceUrl && (

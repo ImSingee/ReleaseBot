@@ -17,113 +17,37 @@ import {
   TextInput,
   ThemeIcon,
   Title,
-  Tooltip,
 } from '@mantine/core';
 import {
-  IconBrandDocker,
-  IconBrandGithub,
-  IconBrandNpm,
   IconDots,
-  IconEdit,
   IconExternalLink,
   IconList,
-  IconPackage,
+  IconPencil,
   IconPlus,
   IconSearch,
   IconTrash,
 } from '@tabler/icons-react';
 import { useState } from 'react';
+import { modals } from '@mantine/modals';
 import {
   subscriptionsQueryOptions,
   useDeleteSubscription,
   useToggleSubscription,
+  useUpdateSubscription,
 } from '../-api/subscriptions';
+import {
+  getSourceColor,
+  getSourceDisplayName,
+  getSourceIcon,
+  getSourceUrl,
+  getSubscriptionDisplayName,
+} from './-utils';
 import classes from './index.module.css';
 import type { Subscription } from '../-api/subscriptions';
 
 export const Route = createFileRoute('/dashboard/subscriptions/')({
   component: SubscriptionsPage,
 });
-
-const SOURCE_ICONS: Record<string, typeof IconBrandGithub> = {
-  'github-release': IconBrandGithub,
-  'github-tag': IconBrandGithub,
-  'github-commit': IconBrandGithub,
-  'dockerhub-image-tag': IconBrandDocker,
-  'ghcr-image-tag': IconBrandGithub,
-  'npm-version': IconBrandNpm,
-  'cargo-version': IconPackage,
-};
-
-const SOURCE_COLORS: Record<string, string> = {
-  'github-release': 'gray',
-  'github-tag': 'gray',
-  'github-commit': 'gray',
-  'dockerhub-image-tag': 'blue',
-  'ghcr-image-tag': 'gray',
-  'npm-version': 'red',
-  'cargo-version': 'orange',
-};
-
-function getSourceDisplayName(subscription: Subscription): string {
-  const config = subscription.sourceConfig;
-  switch (subscription.source) {
-    case 'github-release':
-    case 'github-tag':
-    case 'github-commit': {
-      const c = config as { owner: string; repo: string };
-      return `${c.owner}/${c.repo}`;
-    }
-    case 'dockerhub-image-tag':
-    case 'ghcr-image-tag': {
-      const c = config as { owner: string; image: string };
-      return `${c.owner}/${c.image}`;
-    }
-    case 'npm-version': {
-      const c = config as { org?: string; package: string };
-      return c.org ? `${c.org}/${c.package}` : c.package;
-    }
-    case 'cargo-version':
-      return (config as { crate: string }).crate;
-    default:
-      return subscription.source;
-  }
-}
-
-function getSourceUrl(subscription: Subscription): string | null {
-  const config = subscription.sourceConfig;
-  switch (subscription.source) {
-    case 'github-release':
-    case 'github-tag':
-    case 'github-commit': {
-      const c = config as { owner: string; repo: string };
-      return `https://github.com/${c.owner}/${c.repo}`;
-    }
-    case 'dockerhub-image-tag': {
-      const c = config as { owner: string; image: string };
-      // For official images, use library path
-      if (c.owner === '_' || c.owner === 'library') {
-        return `https://hub.docker.com/_/${c.image}`;
-      }
-      return `https://hub.docker.com/r/${c.owner}/${c.image}`;
-    }
-    case 'ghcr-image-tag': {
-      const c = config as { owner: string; image: string };
-      return `https://github.com/${c.owner}/${c.image}/pkgs/container/${c.image}`;
-    }
-    case 'npm-version': {
-      const c = config as { org?: string; package: string };
-      const packageName = c.org ? `${c.org}/${c.package}` : c.package;
-      return `https://www.npmjs.com/package/${packageName}`;
-    }
-    case 'cargo-version': {
-      const crate = (config as { crate: string }).crate;
-      return `https://crates.io/crates/${crate}`;
-    }
-    default:
-      return null;
-  }
-}
 
 function SubscriptionsPage() {
   const navigate = useNavigate();
@@ -135,6 +59,7 @@ function SubscriptionsPage() {
   );
   const deleteMutation = useDeleteSubscription();
   const toggleMutation = useToggleSubscription();
+  const updateMutation = useUpdateSubscription();
 
   const filteredSubscriptions = subscriptions.filter((sub: Subscription) => {
     if (filter !== 'all') {
@@ -147,7 +72,7 @@ function SubscriptionsPage() {
     if (search) {
       const searchLower = search.toLowerCase();
       const nameMatch = sub.name?.toLowerCase().includes(searchLower);
-      const sourceMatch = getSourceDisplayName(sub)
+      const sourceMatch = getSourceDisplayName(sub.sourceConfig)
         .toLowerCase()
         .includes(searchLower);
       if (!nameMatch && !sourceMatch) return false;
@@ -159,6 +84,31 @@ function SubscriptionsPage() {
     if (confirm('Are you sure you want to delete this subscription?')) {
       await deleteMutation.mutateAsync({ id });
     }
+  };
+
+  const handleRename = (sub: Subscription) => {
+    const currentName = getSubscriptionDisplayName(sub);
+    let newName = currentName;
+    modals.openConfirmModal({
+      title: 'Rename Subscription',
+      children: (
+        <TextInput
+          label="Display Name"
+          defaultValue={currentName}
+          onChange={(e) => {
+            newName = e.currentTarget.value;
+          }}
+          data-autofocus
+        />
+      ),
+      labels: { confirm: 'Save', cancel: 'Cancel' },
+      onConfirm: () => {
+        updateMutation.mutate({
+          id: sub.id,
+          name: newName.trim() || null,
+        });
+      },
+    });
   };
 
   if (isLoading) {
@@ -243,13 +193,11 @@ function SubscriptionsPage() {
       ) : (
         <Stack gap="sm">
           {filteredSubscriptions.map((sub: Subscription) => {
-            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-            const Icon = SOURCE_ICONS[sub.source] || IconPackage;
-
-            const color = SOURCE_COLORS[sub.source] || 'gray';
-            const sourceUrl = getSourceUrl(sub);
-            const displayName = sub.name || getSourceDisplayName(sub);
-            const sourceDisplay = getSourceDisplayName(sub);
+            const Icon = getSourceIcon(sub.source);
+            const color = getSourceColor(sub.source);
+            const sourceUrl = getSourceUrl(sub.sourceConfig);
+            const displayName = getSubscriptionDisplayName(sub);
+            const sourceDisplay = getSourceDisplayName(sub.sourceConfig);
 
             return (
               <Paper
@@ -336,18 +284,15 @@ function SubscriptionsPage() {
                             View Source
                           </Menu.Item>
                         )}
-                        <Tooltip
-                          label="Editing is not supported. You can delete and recreate instead."
-                          position="left"
+                        <Menu.Item
+                          leftSection={<IconPencil size={14} />}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRename(sub);
+                          }}
                         >
-                          <Menu.Item
-                            leftSection={<IconEdit size={14} />}
-                            onClick={(e) => e.stopPropagation()}
-                            disabled
-                          >
-                            Edit
-                          </Menu.Item>
-                        </Tooltip>
+                          Rename
+                        </Menu.Item>
                         <Menu.Divider />
                         <Menu.Item
                           leftSection={<IconTrash size={14} />}
