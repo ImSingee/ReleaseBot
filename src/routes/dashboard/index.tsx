@@ -28,6 +28,7 @@ import {
   IconTrash,
 } from '@tabler/icons-react';
 import { toast } from 'sonner';
+import { AccountExpirationAlert } from './-overview/account-expiration-alert';
 import { Onboarding } from './-overview/onboarding';
 import { getOverviewStats } from './-api/overview';
 import classes from './index.module.css';
@@ -147,6 +148,9 @@ function DashboardOverview() {
 
       {/* Onboarding - self-contained, fetches its own data */}
       <Onboarding />
+
+      {/* Account Expiration Alert */}
+      <AccountExpirationAlert />
 
       {/* Recent Subscriptions */}
       <Card withBorder radius="md" p="lg">
