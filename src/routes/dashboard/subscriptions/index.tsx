@@ -20,7 +20,7 @@ import {
 } from '@mantine/core';
 import {
   IconDots,
-  IconExternalLink,
+  IconEye,
   IconList,
   IconPencil,
   IconPlus,
@@ -39,7 +39,6 @@ import {
   getSourceColor,
   getSourceDisplayName,
   getSourceIcon,
-  getSourceUrl,
   getSubscriptionDisplayName,
 } from './-utils';
 import classes from './index.module.css';
@@ -195,7 +194,6 @@ function SubscriptionsPage() {
           {filteredSubscriptions.map((sub: Subscription) => {
             const Icon = getSourceIcon(sub.source);
             const color = getSourceColor(sub.source);
-            const sourceUrl = getSourceUrl(sub.sourceConfig);
             const displayName = getSubscriptionDisplayName(sub);
             const sourceDisplay = getSourceDisplayName(sub.sourceConfig);
 
@@ -272,18 +270,18 @@ function SubscriptionsPage() {
                         </ActionIcon>
                       </Menu.Target>
                       <Menu.Dropdown>
-                        {sourceUrl && (
-                          <Menu.Item
-                            leftSection={<IconExternalLink size={14} />}
-                            component="a"
-                            href={sourceUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            View Source
-                          </Menu.Item>
-                        )}
+                        <Menu.Item
+                          leftSection={<IconEye size={14} />}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate({
+                              to: '/dashboard/subscriptions/$id',
+                              params: { id: sub.id },
+                            });
+                          }}
+                        >
+                          View Details
+                        </Menu.Item>
                         <Menu.Item
                           leftSection={<IconPencil size={14} />}
                           onClick={(e) => {
