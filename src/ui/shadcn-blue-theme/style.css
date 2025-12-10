@@ -473,7 +473,8 @@
   .mantine-Menu-item {
     background-color: transparent;
 
-    &:where([data-hovered]) {
+    &:where([data-hovered]),
+    &:hover {
       background-color: var(
         --menu-item-hover,
         var(--mantine-color-default-hover)
