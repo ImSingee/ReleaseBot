@@ -1,6 +1,5 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import {
-  Badge,
   Box,
   Button,
   Card,
@@ -9,7 +8,6 @@ import {
   Stack,
   Text,
   TextInput,
-  Textarea,
   ThemeIcon,
   Title,
   UnstyledButton,
@@ -21,9 +19,7 @@ import {
   IconBrandGithub,
   IconBrandNpm,
   IconCheck,
-  IconCode,
   IconPackage,
-  IconRss,
 } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useCreateSubscription } from '../-api/subscriptions';
@@ -33,94 +29,121 @@ export const Route = createFileRoute('/dashboard/subscriptions/new')({
   component: NewSubscriptionPage,
 });
 
+/**
+ * Source types aligned with anyfeed API module IDs
+ * @see https://anyfeed.zeabur.app/_/modules
+ */
 const SOURCE_TYPES = [
   {
     value: 'github-release',
     label: 'GitHub Release',
     icon: IconBrandGithub,
     color: 'gray',
-    placeholder: 'owner/repo (e.g., facebook/react)',
+    description: 'Track releases from a GitHub repository',
+    fields: ['owner', 'repo', 'ignorePreRelease'],
   },
   {
     value: 'github-tag',
     label: 'GitHub Tags',
     icon: IconBrandGithub,
     color: 'gray',
-    placeholder: 'owner/repo (e.g., vercel/next.js)',
+    description: 'Track tags from a GitHub repository',
+    fields: ['owner', 'repo'],
   },
   {
-    value: 'docker',
+    value: 'github-commit',
+    label: 'GitHub Commits',
+    icon: IconBrandGithub,
+    color: 'gray',
+    description: 'Track commits from a GitHub repository',
+    fields: ['owner', 'repo'],
+  },
+  {
+    value: 'dockerhub-image-tag',
     label: 'Docker Hub',
     icon: IconBrandDocker,
     color: 'blue',
-    placeholder: 'image name (e.g., library/nginx)',
+    description: 'Track image tags from Docker Hub',
+    fields: ['owner', 'image', 'arch'],
   },
   {
-    value: 'ghcr',
+    value: 'ghcr-image-tag',
     label: 'GitHub Container',
     icon: IconBrandGithub,
     color: 'gray',
-    placeholder: 'owner/image (e.g., linuxserver/nginx)',
+    description: 'Track image tags from GitHub Container Registry',
+    fields: ['owner', 'image', 'arch'],
   },
   {
-    value: 'npm',
+    value: 'npm-version',
     label: 'npm Package',
     icon: IconBrandNpm,
     color: 'red',
-    placeholder: 'package name (e.g., react)',
+    description: 'Track versions of an npm package',
+    fields: ['org', 'package'],
   },
   {
-    value: 'cargo',
+    value: 'cargo-version',
     label: 'Cargo Crate',
     icon: IconPackage,
     color: 'orange',
-    placeholder: 'crate name (e.g., serde)',
-  },
-  {
-    value: 'advanced',
-    label: 'Advanced',
-    icon: IconCode,
-    color: 'grape',
-    placeholder: 'JSON configuration',
-  },
-  {
-    value: 'rss',
-    label: 'Custom RSS',
-    icon: IconRss,
-    color: 'violet',
-    placeholder: 'RSS feed URL',
-    comingSoon: true,
+    description: 'Track versions of a Rust crate',
+    fields: ['crate'],
   },
 ];
 
 function NewSubscriptionPage() {
   const navigate = useNavigate();
   const [selectedType, setSelectedType] = useState<string | null>(null);
-  const [includePrereleases, setIncludePrereleases] = useState<'yes' | 'no'>(
-    'no',
-  );
-  const [architecture, setArchitecture] = useState<'all' | 'amd64' | 'arm64'>(
-    'all',
-  );
   const createMutation = useCreateSubscription();
 
   const form = useForm({
     initialValues: {
-      source: '',
       name: '',
+      // Common fields for different source types
+      owner: '',
+      repo: '',
+      image: '',
+      package: '',
+      org: '',
+      crate: '',
+      // Options
+      ignorePreRelease: false,
+      arch: '',
     },
     validate: {
-      source: (value) => {
-        if (!value.trim()) {
-          return 'Source is required';
+      owner: (value) => {
+        const source = SOURCE_TYPES.find((t) => t.value === selectedType);
+        if (source?.fields.includes('owner') && !value.trim()) {
+          return 'Owner is required';
         }
-        if (selectedType === 'advanced') {
-          try {
-            JSON.parse(value);
-            return null;
-          } catch {
-            return 'Invalid JSON format';
-          }
+        return null;
+      },
+      repo: (value) => {
+        const source = SOURCE_TYPES.find((t) => t.value === selectedType);
+        if (source?.fields.includes('repo') && !value.trim()) {
+          return 'Repository is required';
+        }
+        return null;
+      },
+      image: (value) => {
+        const source = SOURCE_TYPES.find((t) => t.value === selectedType);
+        if (source?.fields.includes('image') && !value.trim()) {
+          return 'Image name is required';
+        }
+        return null;
+      },
+      package: (value) => {
+        const source = SOURCE_TYPES.find((t) => t.value === selectedType);
+        if (source?.fields.includes('package') && !value.trim()) {
+          return 'Package name is required';
+        }
+        return null;
+      },
+      crate: (value) => {
+        const source = SOURCE_TYPES.find((t) => t.value === selectedType);
+        if (source?.fields.includes('crate') && !value.trim()) {
+          return 'Crate name is required';
         }
         return null;
       },
@@ -134,40 +157,44 @@ function NewSubscriptionPage() {
 
     try {
       // Build sourceConfig based on source type
-      let sourceConfig: Record<string, unknown> = {};
+      const sourceConfig: Record<string, unknown> = {};
 
-      if (selectedType === 'advanced') {
-        const parsed = JSON.parse(values.source);
-        sourceConfig = { config: parsed };
-      } else {
-        switch (selectedType) {
-          case 'github-release':
-          case 'github-tag':
-            sourceConfig = { repo: values.source.trim() };
-            break;
-          case 'docker':
-          case 'ghcr':
-            sourceConfig = { image: values.source.trim() };
-            break;
-          case 'npm':
-            sourceConfig = { package: values.source.trim() };
-            break;
-          case 'cargo':
-            sourceConfig = { crate: values.source.trim() };
-            break;
-          case 'rss':
-            sourceConfig = { url: values.source.trim() };
-            break;
-        }
+      switch (selectedType) {
+        case 'github-release':
+        case 'github-tag':
+        case 'github-commit':
+          sourceConfig.owner = values.owner.trim();
+          sourceConfig.repo = values.repo.trim();
+          break;
+        case 'dockerhub-image-tag':
+        case 'ghcr-image-tag':
+          sourceConfig.owner = values.owner.trim();
+          sourceConfig.image = values.image.trim();
+          break;
+        case 'npm-version':
+          if (values.org.trim()) {
+            sourceConfig.org = values.org.trim();
+          }
+          sourceConfig.package = values.package.trim();
+          break;
+        case 'cargo-version':
+          sourceConfig.crate = values.crate.trim();
+          break;
       }
 
       await createMutation.mutateAsync({
         name: values.name.trim() || null,
         source: selectedType as any,
         sourceConfig,
-        includePrereleases:
-          selectedType === 'github-release' ? includePrereleases : undefined,
-        architecture: selectedType === 'docker' ? architecture : undefined,
+        ignorePreRelease:
+          selectedType === 'github-release'
+            ? values.ignorePreRelease
+            : undefined,
+        arch:
+          selectedType === 'dockerhub-image-tag' ||
+          selectedType === 'ghcr-image-tag'
+            ? values.arch || undefined
+            : undefined,
       });
 
       navigate({ to: '/dashboard/subscriptions' });
@@ -207,14 +234,12 @@ function NewSubscriptionPage() {
           <Box className={classes.sourceGrid}>
             {SOURCE_TYPES.map((source) => {
               const isSelected = selectedType === source.value;
-              const isDisabled = source.comingSoon;
               return (
                 <UnstyledButton
                   key={source.value}
-                  onClick={() => !isDisabled && setSelectedType(source.value)}
+                  onClick={() => setSelectedType(source.value)}
                   className={classes.sourceOption}
                   data-selected={isSelected || undefined}
-                  data-disabled={isDisabled || undefined}
                 >
                   <Group gap="sm">
                     <ThemeIcon
@@ -222,28 +247,13 @@ function NewSubscriptionPage() {
                       radius="md"
                       variant={isSelected ? 'filled' : 'light'}
                       color={source.color}
-                      style={{ opacity: isDisabled ? 0.5 : 1 }}
                     >
                       <source.icon size={20} />
                     </ThemeIcon>
-                    <Text
-                      fw={500}
-                      size="sm"
-                      style={{ opacity: isDisabled ? 0.5 : 1 }}
-                    >
+                    <Text fw={500} size="sm">
                       {source.label}
                     </Text>
                   </Group>
-                  {source.comingSoon && (
-                    <Badge
-                      size="xs"
-                      variant="light"
-                      color="gray"
-                      className={classes.comingSoon}
-                    >
-                      Coming Soon
-                    </Badge>
-                  )}
                   {isSelected && (
                     <ThemeIcon
                       size={20}
@@ -267,58 +277,116 @@ function NewSubscriptionPage() {
         <Card withBorder radius="md" p="lg">
           <form onSubmit={form.onSubmit(handleSubmit)}>
             <Stack gap="md">
-              <Text fw={600}>2. Configure Subscription</Text>
+              <Box>
+                <Text fw={600}>2. Configure Subscription</Text>
+                <Text size="sm" c="dimmed">
+                  {selectedSource.description}
+                </Text>
+              </Box>
 
-              {selectedType === 'advanced' ? (
-                <Textarea
-                  label="JSON Configuration"
-                  placeholder='{"type": "custom", "config": {...}}'
-                  rows={10}
-                  resize="vertical"
-                  required
-                  {...form.getInputProps('source')}
-                />
-              ) : (
+              {/* Owner field - for GitHub and container registries */}
+              {selectedSource.fields.includes('owner') && (
                 <TextInput
-                  label="Source"
-                  placeholder={selectedSource.placeholder}
+                  label="Owner"
+                  placeholder={
+                    selectedType.startsWith('github')
+                      ? 'GitHub username or organization (e.g., facebook)'
+                      : selectedType === 'dockerhub-image-tag'
+                        ? 'Image owner (use _ or library for official images)'
+                        : 'Owner name'
+                  }
                   required
-                  {...form.getInputProps('source')}
+                  {...form.getInputProps('owner')}
                 />
               )}
 
+              {/* Repo field - for GitHub sources */}
+              {selectedSource.fields.includes('repo') && (
+                <TextInput
+                  label="Repository"
+                  placeholder="Repository name (e.g., react)"
+                  required
+                  {...form.getInputProps('repo')}
+                />
+              )}
+
+              {/* Image field - for container registries */}
+              {selectedSource.fields.includes('image') && (
+                <TextInput
+                  label="Image Name"
+                  placeholder="Container image name (e.g., nginx)"
+                  required
+                  {...form.getInputProps('image')}
+                />
+              )}
+
+              {/* Org field - for npm (optional) */}
+              {selectedSource.fields.includes('org') && (
+                <TextInput
+                  label="Organization / Scope (optional)"
+                  placeholder="NPM scope with @ (e.g., @babel)"
+                  {...form.getInputProps('org')}
+                />
+              )}
+
+              {/* Package field - for npm */}
+              {selectedSource.fields.includes('package') && (
+                <TextInput
+                  label="Package Name"
+                  placeholder="NPM package name (e.g., core for @babel/core)"
+                  required
+                  {...form.getInputProps('package')}
+                />
+              )}
+
+              {/* Crate field - for Cargo */}
+              {selectedSource.fields.includes('crate') && (
+                <TextInput
+                  label="Crate Name"
+                  placeholder="Rust crate name (e.g., serde)"
+                  required
+                  {...form.getInputProps('crate')}
+                />
+              )}
+
+              {/* Display Name - always shown */}
               <TextInput
                 label="Display Name (optional)"
                 placeholder="Custom name for this subscription"
                 {...form.getInputProps('name')}
               />
 
-              {selectedType === 'github-release' && (
+              {/* ignorePreRelease option - for GitHub releases */}
+              {selectedSource.fields.includes('ignorePreRelease') && (
                 <Select
-                  label="Include Pre-releases"
+                  label="Pre-release Filter"
                   data={[
-                    { value: 'no', label: 'No - Only stable releases' },
-                    { value: 'yes', label: 'Yes - Include pre-releases' },
+                    { value: 'false', label: 'Include pre-releases' },
+                    {
+                      value: 'true',
+                      label: 'Ignore pre-releases (stable only)',
+                    },
                   ]}
-                  value={includePrereleases}
+                  value={String(form.values.ignorePreRelease)}
                   onChange={(value) => {
-                    if (value) setIncludePrereleases(value as 'yes' | 'no');
+                    form.setFieldValue('ignorePreRelease', value === 'true');
                   }}
                 />
               )}
 
-              {selectedType === 'docker' && (
+              {/* Architecture option - for container registries */}
+              {selectedSource.fields.includes('arch') && (
                 <Select
-                  label="Architecture Filter"
+                  label="Architecture Filter (optional)"
+                  placeholder="All architectures"
+                  clearable
                   data={[
-                    { value: 'all', label: 'All architectures' },
                     { value: 'amd64', label: 'AMD64 only' },
                     { value: 'arm64', label: 'ARM64 only' },
                   ]}
-                  value={architecture}
+                  value={form.values.arch || null}
                   onChange={(value) => {
-                    if (value)
-                      setArchitecture(value as 'all' | 'amd64' | 'arm64');
+                    form.setFieldValue('arch', value || '');
                   }}
                 />
               )}

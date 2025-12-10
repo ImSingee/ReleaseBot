@@ -9,7 +9,6 @@ import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import type { Subscription, SubscriptionSourceConfig } from '~/db/schema';
-import type { JsonValue } from 'type-fest';
 import { auth } from '~auth/server';
 import { db, schema } from '~/db';
 
@@ -49,16 +48,15 @@ const CreateSubscriptionSchema = z.object({
   source: z.enum([
     'github-release',
     'github-tag',
-    'docker',
-    'ghcr',
-    'npm',
-    'cargo',
-    'advanced',
-    'rss',
+    'github-commit',
+    'dockerhub-image-tag',
+    'ghcr-image-tag',
+    'npm-version',
+    'cargo-version',
   ]),
   sourceConfig: z.record(z.string(), z.unknown()),
-  includePrereleases: z.enum(['yes', 'no']).optional(),
-  architecture: z.enum(['all', 'amd64', 'arm64']).optional(),
+  ignorePreRelease: z.boolean().optional(),
+  arch: z.string().optional(),
 });
 
 // Create a new subscription
@@ -83,51 +81,52 @@ export const createSubscription = createServerFn({
       case 'github-release':
         sourceConfig = {
           type: 'github-release',
+          owner: data.sourceConfig.owner as string,
           repo: data.sourceConfig.repo as string,
-          includePrereleases: data.includePrereleases === 'yes',
+          ignorePreRelease: data.ignorePreRelease,
         };
         break;
       case 'github-tag':
         sourceConfig = {
           type: 'github-tag',
+          owner: data.sourceConfig.owner as string,
           repo: data.sourceConfig.repo as string,
         };
         break;
-      case 'docker':
+      case 'github-commit':
         sourceConfig = {
-          type: 'docker',
-          image: data.sourceConfig.image as string,
-          architecture: data.architecture || 'all',
+          type: 'github-commit',
+          owner: data.sourceConfig.owner as string,
+          repo: data.sourceConfig.repo as string,
         };
         break;
-      case 'ghcr':
+      case 'dockerhub-image-tag':
         sourceConfig = {
-          type: 'ghcr',
+          type: 'dockerhub-image-tag',
+          owner: data.sourceConfig.owner as string,
           image: data.sourceConfig.image as string,
+          arch: data.arch,
         };
         break;
-      case 'npm':
+      case 'ghcr-image-tag':
         sourceConfig = {
-          type: 'npm',
+          type: 'ghcr-image-tag',
+          owner: data.sourceConfig.owner as string,
+          image: data.sourceConfig.image as string,
+          arch: data.arch,
+        };
+        break;
+      case 'npm-version':
+        sourceConfig = {
+          type: 'npm-version',
+          org: (data.sourceConfig.org as string) || undefined,
           package: data.sourceConfig.package as string,
         };
         break;
-      case 'cargo':
+      case 'cargo-version':
         sourceConfig = {
-          type: 'cargo',
+          type: 'cargo-version',
           crate: data.sourceConfig.crate as string,
-        };
-        break;
-      case 'advanced':
-        sourceConfig = {
-          type: 'advanced',
-          config: data.sourceConfig.config as Record<string, JsonValue>,
-        };
-        break;
-      case 'rss':
-        sourceConfig = {
-          type: 'rss',
-          url: data.sourceConfig.url as string,
         };
         break;
       default:
@@ -277,15 +276,14 @@ export function useCreateSubscription() {
       source:
         | 'github-release'
         | 'github-tag'
-        | 'docker'
-        | 'ghcr'
-        | 'npm'
-        | 'cargo'
-        | 'advanced'
-        | 'rss';
+        | 'github-commit'
+        | 'dockerhub-image-tag'
+        | 'ghcr-image-tag'
+        | 'npm-version'
+        | 'cargo-version';
       sourceConfig: Record<string, unknown>;
-      includePrereleases?: 'yes' | 'no';
-      architecture?: 'all' | 'amd64' | 'arm64';
+      ignorePreRelease?: boolean;
+      arch?: string;
     }) => createSubscription({ data: params }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['subscriptions'] });

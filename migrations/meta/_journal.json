@@ -43,6 +43,13 @@
       "when": 1765284045143,
       "tag": "0005_colossal_juggernaut",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1765362851722,
+      "tag": "0006_good_warlock",
+      "breakpoints": true
     }
   ]
 }

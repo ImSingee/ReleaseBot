@@ -23,14 +23,12 @@ import {
   IconBrandDocker,
   IconBrandGithub,
   IconBrandNpm,
-  IconCode,
   IconDots,
   IconEdit,
   IconExternalLink,
   IconList,
   IconPackage,
   IconPlus,
-  IconRss,
   IconSearch,
   IconTrash,
 } from '@tabler/icons-react';
@@ -50,23 +48,21 @@ export const Route = createFileRoute('/dashboard/subscriptions/')({
 const SOURCE_ICONS: Record<string, typeof IconBrandGithub> = {
   'github-release': IconBrandGithub,
   'github-tag': IconBrandGithub,
-  docker: IconBrandDocker,
-  ghcr: IconBrandGithub,
-  npm: IconBrandNpm,
-  cargo: IconPackage,
-  advanced: IconCode,
-  rss: IconRss,
+  'github-commit': IconBrandGithub,
+  'dockerhub-image-tag': IconBrandDocker,
+  'ghcr-image-tag': IconBrandGithub,
+  'npm-version': IconBrandNpm,
+  'cargo-version': IconPackage,
 };
 
 const SOURCE_COLORS: Record<string, string> = {
   'github-release': 'gray',
   'github-tag': 'gray',
-  docker: 'blue',
-  ghcr: 'gray',
-  npm: 'red',
-  cargo: 'orange',
-  advanced: 'grape',
-  rss: 'violet',
+  'github-commit': 'gray',
+  'dockerhub-image-tag': 'blue',
+  'ghcr-image-tag': 'gray',
+  'npm-version': 'red',
+  'cargo-version': 'orange',
 };
 
 function getSourceDisplayName(subscription: Subscription): string {
@@ -74,18 +70,21 @@ function getSourceDisplayName(subscription: Subscription): string {
   switch (subscription.source) {
     case 'github-release':
     case 'github-tag':
-      return (config as { repo: string }).repo;
-    case 'docker':
-    case 'ghcr':
-      return (config as { image: string }).image;
-    case 'npm':
-      return (config as { package: string }).package;
-    case 'cargo':
+    case 'github-commit': {
+      const c = config as { owner: string; repo: string };
+      return `${c.owner}/${c.repo}`;
+    }
+    case 'dockerhub-image-tag':
+    case 'ghcr-image-tag': {
+      const c = config as { owner: string; image: string };
+      return `${c.owner}/${c.image}`;
+    }
+    case 'npm-version': {
+      const c = config as { org?: string; package: string };
+      return c.org ? `${c.org}/${c.package}` : c.package;
+    }
+    case 'cargo-version':
       return (config as { crate: string }).crate;
-    case 'advanced':
-      return 'Advanced Configuration';
-    case 'rss':
-      return (config as { url: string }).url;
     default:
       return subscription.source;
   }
@@ -95,28 +94,31 @@ function getSourceUrl(subscription: Subscription): string | null {
   const config = subscription.sourceConfig;
   switch (subscription.source) {
     case 'github-release':
-    case 'github-tag': {
-      const repo = (config as { repo: string }).repo;
-      return `https://github.com/${repo}`;
+    case 'github-tag':
+    case 'github-commit': {
+      const c = config as { owner: string; repo: string };
+      return `https://github.com/${c.owner}/${c.repo}`;
     }
-    case 'docker': {
-      const image = (config as { image: string }).image;
-      return `https://hub.docker.com/r/${image}`;
+    case 'dockerhub-image-tag': {
+      const c = config as { owner: string; image: string };
+      // For official images, use library path
+      if (c.owner === '_' || c.owner === 'library') {
+        return `https://hub.docker.com/_/${c.image}`;
+      }
+      return `https://hub.docker.com/r/${c.owner}/${c.image}`;
     }
-    case 'ghcr': {
-      const image = (config as { image: string }).image;
-      return `https://github.com/${image}`;
+    case 'ghcr-image-tag': {
+      const c = config as { owner: string; image: string };
+      return `https://github.com/${c.owner}/${c.image}/pkgs/container/${c.image}`;
     }
-    case 'npm': {
-      const packageName = (config as { package: string }).package;
+    case 'npm-version': {
+      const c = config as { org?: string; package: string };
+      const packageName = c.org ? `${c.org}/${c.package}` : c.package;
       return `https://www.npmjs.com/package/${packageName}`;
     }
-    case 'cargo': {
+    case 'cargo-version': {
       const crate = (config as { crate: string }).crate;
       return `https://crates.io/crates/${crate}`;
-    }
-    case 'rss': {
-      return (config as { url: string }).url;
     }
     default:
       return null;
@@ -137,7 +139,10 @@ function SubscriptionsPage() {
   const filteredSubscriptions = subscriptions.filter((sub: Subscription) => {
     if (filter !== 'all') {
       if (filter === 'github' && !sub.source.startsWith('github')) return false;
-      if (filter !== 'github' && sub.source !== filter) return false;
+      if (filter === 'docker' && !sub.source.includes('image-tag'))
+        return false;
+      if (filter === 'npm' && sub.source !== 'npm-version') return false;
+      if (filter === 'cargo' && sub.source !== 'cargo-version') return false;
     }
     if (search) {
       const searchLower = search.toLowerCase();
@@ -205,7 +210,6 @@ function SubscriptionsPage() {
               { label: 'Docker', value: 'docker' },
               { label: 'npm', value: 'npm' },
               { label: 'Cargo', value: 'cargo' },
-              { label: 'Advanced', value: 'advanced' },
             ]}
           />
         </Group>

@@ -13,7 +13,6 @@ import {
 import { ulid as genUlid0 } from 'ulid';
 
 import { user } from './auth-schema';
-import type { JsonValue } from 'type-fest';
 
 export * from './auth-schema';
 
@@ -91,25 +90,42 @@ export const notificationChannelsRelations = relations(
 );
 
 /** ================== subscriptions ================== */
+/**
+ * Source type IDs aligned with anyfeed API module IDs
+ * @see https://anyfeed.zeabur.app/_/modules
+ */
 export type SubscriptionSourceType =
   | 'github-release'
   | 'github-tag'
-  | 'docker'
-  | 'ghcr'
-  | 'npm'
-  | 'cargo'
-  | 'advanced'
-  | 'rss';
+  | 'github-commit'
+  | 'dockerhub-image-tag'
+  | 'ghcr-image-tag'
+  | 'npm-version'
+  | 'cargo-version';
 
 export type SubscriptionSourceConfig =
-  | { type: 'github-release'; repo: string; includePrereleases?: boolean }
-  | { type: 'github-tag'; repo: string }
-  | { type: 'docker'; image: string; architecture?: 'all' | 'amd64' | 'arm64' }
-  | { type: 'ghcr'; image: string }
-  | { type: 'npm'; package: string }
-  | { type: 'cargo'; crate: string }
-  | { type: 'advanced'; config: Record<string, JsonValue> }
-  | { type: 'rss'; url: string };
+  | {
+      type: 'github-release';
+      owner: string;
+      repo: string;
+      ignorePreRelease?: boolean;
+    }
+  | { type: 'github-tag'; owner: string; repo: string }
+  | { type: 'github-commit'; owner: string; repo: string }
+  | {
+      type: 'dockerhub-image-tag';
+      owner: string;
+      image: string;
+      arch?: string;
+    }
+  | {
+      type: 'ghcr-image-tag';
+      owner: string;
+      image: string;
+      arch?: string;
+    }
+  | { type: 'npm-version'; org?: string; package: string }
+  | { type: 'cargo-version'; crate: string };
 
 export const subscriptions = pgTable(
   'subscriptions',
@@ -135,7 +151,7 @@ export const subscriptions = pgTable(
     index('subscriptions_enabled_idx').on(table.enabled),
     check(
       'subscriptions_source_check',
-      sql`source IN ('github-release', 'github-tag', 'docker', 'ghcr', 'npm', 'cargo', 'advanced', 'rss')`,
+      sql`source IN ('github-release', 'github-tag', 'github-commit', 'dockerhub-image-tag', 'ghcr-image-tag', 'npm-version', 'cargo-version')`,
     ),
   ],
 );
