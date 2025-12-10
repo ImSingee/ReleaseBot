@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import type { Subscription, SubscriptionSourceConfig } from '~/db/schema';
 import { auth } from '~auth/server';
 import { db, schema } from '~/db';
+import { fetchFeedPreview } from '~/anyfeed';
 
 // Re-export type for client use
 export type { Subscription };
@@ -355,6 +356,49 @@ export function useToggleSubscription() {
     },
     onError: (error: Error) => {
       toast.error(error.message || 'Failed to toggle subscription');
+    },
+  });
+}
+
+// Preview subscription feed
+export const previewSubscription = createServerFn({
+  method: 'POST',
+})
+  .inputValidator(z.object({ id: z.string() }))
+  .handler(async ({ data }) => {
+    const request = getRequest();
+    const session = await auth.api.getSession({ headers: request.headers });
+
+    if (!session) {
+      throw new Error('Unauthorized');
+    }
+
+    const userId = session.user.id;
+
+    // Verify ownership and get subscription
+    const subscription = await db.query.subscriptions.findFirst({
+      where: and(
+        eq(schema.subscriptions.id, data.id),
+        eq(schema.subscriptions.userId, userId),
+      ),
+    });
+
+    if (!subscription) {
+      throw new Error('Subscription not found');
+    }
+
+    // Fetch feed preview using anyfeed
+    const preview = await fetchFeedPreview(subscription.sourceConfig);
+
+    return preview;
+  });
+
+export function usePreviewSubscription() {
+  return useMutation({
+    mutationFn: (params: { id: string }) =>
+      previewSubscription({ data: params }),
+    onError: (error: Error) => {
+      toast.error(error.message || 'Failed to load preview');
     },
   });
 }
