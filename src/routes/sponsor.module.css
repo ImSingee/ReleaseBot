@@ -1,76 +1,7 @@
 .root {
-  min-height: 100vh;
+  min-height: 100%;
   background: linear-gradient(180deg, #fefefe 0%, #f8f6ff 50%, #fdf2f8 100%);
   position: relative;
-  overflow-x: hidden;
-}
-
-/* Gradient Orbs */
-.gradientOrb1 {
-  position: absolute;
-  top: -200px;
-  right: -100px;
-  width: 600px;
-  height: 600px;
-  background: radial-gradient(
-    circle,
-    rgba(236, 72, 153, 0.15) 0%,
-    rgba(168, 85, 247, 0.08) 40%,
-    transparent 70%
-  );
-  filter: blur(60px);
-  animation: pulse1 8s ease-in-out infinite;
-}
-
-.gradientOrb2 {
-  position: absolute;
-  bottom: -150px;
-  left: -100px;
-  width: 500px;
-  height: 500px;
-  background: radial-gradient(
-    circle,
-    rgba(168, 85, 247, 0.12) 0%,
-    rgba(99, 102, 241, 0.06) 50%,
-    transparent 70%
-  );
-  filter: blur(60px);
-  animation: pulse2 10s ease-in-out infinite;
-}
-
-@keyframes pulse1 {
-  0%,
-  100% {
-    transform: scale(1) translate(0, 0);
-    opacity: 0.8;
-  }
-  50% {
-    transform: scale(1.1) translate(-30px, 20px);
-    opacity: 1;
-  }
-}
-
-@keyframes pulse2 {
-  0%,
-  100% {
-    transform: scale(1) translate(0, 0);
-    opacity: 0.7;
-  }
-  50% {
-    transform: scale(1.15) translate(20px, -30px);
-    opacity: 0.9;
-  }
-}
-
-/* Grid Pattern */
-.gridPattern {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(168, 85, 247, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(168, 85, 247, 0.04) 1px, transparent 1px);
-  background-size: 50px 50px;
-  mask-image: radial-gradient(ellipse at center, black 20%, transparent 70%);
 }
 
 .container {
@@ -435,10 +366,6 @@
   text-decoration: underline;
 }
 
-.noticeHighlight {
-  color: #475569;
-}
-
 /* Details */
 .details {
   text-align: left;
@@ -471,32 +398,6 @@
 @mixin dark {
   .root {
     background: linear-gradient(180deg, #0a0a0f 0%, #0f0a1a 50%, #1a0a15 100%);
-  }
-
-  .gradientOrb1 {
-    background: radial-gradient(
-      circle,
-      rgba(236, 72, 153, 0.4) 0%,
-      rgba(168, 85, 247, 0.2) 40%,
-      transparent 70%
-    );
-    filter: blur(80px);
-  }
-
-  .gradientOrb2 {
-    background: radial-gradient(
-      circle,
-      rgba(168, 85, 247, 0.35) 0%,
-      rgba(99, 102, 241, 0.15) 50%,
-      transparent 70%
-    );
-    filter: blur(80px);
-  }
-
-  .gridPattern {
-    background-image:
-      linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
   }
 
   .backLink {

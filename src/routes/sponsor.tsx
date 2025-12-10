@@ -52,11 +52,6 @@ const BENEFITS = [
 function SponsorPage() {
   return (
     <Box className={classes.root}>
-      {/* Decorative elements */}
-      <div className={classes.gradientOrb1} />
-      <div className={classes.gradientOrb2} />
-      <div className={classes.gridPattern} />
-
       <Button
         component={Link}
         to="/"
@@ -146,9 +141,7 @@ function SponsorPage() {
               </Anchor>{' '}
               with your GitHub username.
               <br />
-              <Text component="span" className={classes.noticeHighlight}>
-                Typically processed within 24 hours.
-              </Text>
+              <Text component="span">Typically processed within 24 hours.</Text>
             </Text>
           </div>
 
@@ -180,8 +173,9 @@ function SponsorPage() {
                 <Text component="span" fw={600}>
                   Refund Guarantee
                 </Text>{' '}
-                — If the service shuts down within one year, you can request a
-                full refund of your sponsorship
+                — You can enjoy these rights for life. However, if the service
+                shuts down within one year, you can request a full refund of
+                your sponsorship
               </List.Item>
             </List>
           </div>
