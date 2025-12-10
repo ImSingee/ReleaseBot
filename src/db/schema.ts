@@ -4,6 +4,7 @@ import {
   boolean,
   check,
   index,
+  integer,
   jsonb,
   pgTable,
   primaryKey,
@@ -208,3 +209,30 @@ export const verificationCodes = pgTable('verification_codes', {
   value: jsonb().$type<Record<string, unknown>>().notNull(),
   createdAt,
 });
+
+/** ================== user limits ================== */
+/**
+ * User limits table for tracking subscription limits and plan info.
+ * Not all users have an entry - if missing, use default Free limits.
+ */
+export const userLimits = pgTable('user_limits', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, RESTRICT),
+  /** Plan name for display (e.g., "Sponsor", "Pro") */
+  planName: text('plan_name').notNull(),
+  /** Maximum number of subscriptions allowed */
+  subscriptionLimit: integer('subscription_limit').notNull().default(50),
+  createdAt,
+  updatedAt,
+});
+
+export const userLimitsRelations = relations(userLimits, ({ one }) => ({
+  user: one(user, {
+    fields: [userLimits.userId],
+    references: [user.id],
+  }),
+}));
+
+// Type for client use
+export type UserLimit = typeof userLimits.$inferSelect;

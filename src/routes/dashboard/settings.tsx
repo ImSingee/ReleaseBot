@@ -22,15 +22,25 @@ import {
 } from '@tabler/icons-react';
 import { modals } from '@mantine/modals';
 import classes from './settings.module.css';
+import { getUserLimits } from './-api/user-limits';
+import { getSubscriptionsCount } from './-api/subscriptions-count';
 
 export const Route = createFileRoute('/dashboard/settings')({
   component: SettingsPage,
+  loader: async () => {
+    const [userLimits, subscriptionsCount] = await Promise.all([
+      getUserLimits(),
+      getSubscriptionsCount(),
+    ]);
+    return { userLimits, subscriptionsCount };
+  },
 });
 
 const routeApi = getRouteApi('/dashboard');
 
 function SettingsPage() {
   const { session } = routeApi.useLoaderData();
+  const { userLimits, subscriptionsCount } = Route.useLoaderData();
 
   const handleDeleteAccount = () => {
     modals.open({
@@ -126,32 +136,34 @@ function SettingsPage() {
           <Group justify="space-between" wrap="wrap" gap="md">
             <Box>
               <Group gap="xs">
-                <Text fw={500}>Free Plan</Text>
+                <Text fw={500}>{userLimits.planName} Plan</Text>
                 <Badge size="sm" variant="light" color="violet">
                   Current
                 </Badge>
               </Group>
               <Text size="sm" c="dimmed">
-                0 / 50 subscriptions used
+                {subscriptionsCount} / {userLimits.subscriptionLimit}{' '}
+                subscriptions used
               </Text>
             </Box>
-            <Button
-              variant="gradient"
-              gradient={{ from: 'pink', to: 'violet' }}
-              component="a"
-              href="https://github.com/sponsors/example"
-              target="_blank"
-            >
-              Upgrade to Sponsor
-            </Button>
+            {userLimits.planName === 'Free' && (
+              <Button
+                variant="gradient"
+                gradient={{ from: 'pink', to: 'violet' }}
+                component="a"
+                href="/support"
+              >
+                Upgrade to Sponsor
+              </Button>
+            )}
           </Group>
 
           <Box className={classes.planFeatures}>
             <Text size="sm" fw={500} mb="xs">
-              Free plan includes:
+              {userLimits.planName} plan includes:
             </Text>
             <Text size="sm" c="dimmed">
-              • Up to 50 subscriptions
+              • Up to {userLimits.subscriptionLimit} subscriptions
             </Text>
             <Text size="sm" c="dimmed">
               • Telegram notifications
