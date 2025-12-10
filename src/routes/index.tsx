@@ -338,10 +338,15 @@ function LandingPage() {
       <Box className={classes.footer}>
         <Container size="lg" py="xl">
           <Group justify="space-between" wrap="wrap" gap="md">
-            <Group gap="xs">
-              <IconRocket size={20} className={classes.footerLogo} />
-              <Text fw={600}>ReleaseBot</Text>
-            </Group>
+            <Stack gap={4}>
+              <Group gap="xs">
+                <IconRocket size={20} className={classes.footerLogo} />
+                <Text fw={600}>ReleaseBot</Text>
+              </Group>
+              <Text size="sm" c="dimmed">
+                © {new Date().getFullYear()} ReleaseBot. Made with ❤️
+              </Text>
+            </Stack>
             <Group gap="md">
               <Anchor
                 href="https://feedback.example.com"
@@ -359,18 +364,10 @@ function LandingPage() {
               >
                 Sponsor
               </Anchor>
-              <Anchor
-                href="https://t.me/ReleaseBotChannel"
-                target="_blank"
-                size="sm"
-                c="dimmed"
-              >
-                Telegram
+              <Anchor component={Link} to="/support" size="sm" c="dimmed">
+                Support
               </Anchor>
             </Group>
-            <Text size="sm" c="dimmed">
-              © {new Date().getFullYear()} ReleaseBot. Made with ❤️
-            </Text>
           </Group>
         </Container>
       </Box>

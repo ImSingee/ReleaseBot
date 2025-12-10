@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { Link, createFileRoute } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
   ActionIcon,
@@ -78,24 +78,34 @@ function ChannelsPage() {
             <Loader size="sm" />
           </Group>
         ) : isConnected ? (
-          <Paper p="md" radius="md" className={classes.connectedBox}>
-            <Group gap="sm">
-              <IconCheck size={20} color="var(--mantine-color-green-6)" />
-              <Text size="sm">
-                Your Telegram account is connected. You will receive
-                notifications via{' '}
-                <Text
-                  component="a"
-                  href="https://t.me/x_release_bot"
-                  target="_blank"
-                  c="blue"
-                  inherit
-                >
-                  @x_release_bot
+          <Stack gap="sm">
+            <Paper p="md" radius="md" className={classes.connectedBox}>
+              <Group gap="sm">
+                <IconCheck size={20} color="var(--mantine-color-green-6)" />
+                <Text size="sm">
+                  Your Telegram account is connected. You will receive
+                  notifications via{' '}
+                  <Text
+                    component="a"
+                    href="https://t.me/x_release_bot"
+                    target="_blank"
+                    c="blue"
+                    inherit
+                  >
+                    @x_release_bot
+                  </Text>
                 </Text>
+              </Group>
+            </Paper>
+            <Text size="xs" c="dimmed">
+              Currently, modifying or unlinking connected Telegram accounts is
+              not supported. If you need assistance, please{' '}
+              <Text component={Link} to="/support" c="blue" inherit>
+                contact support
               </Text>
-            </Group>
-          </Paper>
+              .
+            </Text>
+          </Stack>
         ) : (
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
             {/* Method 1 - Primary */}

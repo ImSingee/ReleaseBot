@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as R404RouteImport } from './routes/404'
@@ -22,6 +23,11 @@ import { Route as DashboardSubscriptionsIdRouteImport } from './routes/dashboard
 import { Route as ApiTelegramCallbackRouteImport } from './routes/api/telegram/callback'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SigninRoute = SigninRouteImport.update({
   id: '/signin',
   path: '/signin',
@@ -91,6 +97,7 @@ export interface FileRoutesByFullPath {
   '/404': typeof R404Route
   '/dashboard': typeof DashboardRouteWithChildren
   '/signin': typeof SigninRoute
+  '/support': typeof SupportRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -104,6 +111,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/404': typeof R404Route
   '/signin': typeof SigninRoute
+  '/support': typeof SupportRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -119,6 +127,7 @@ export interface FileRoutesById {
   '/404': typeof R404Route
   '/dashboard': typeof DashboardRouteWithChildren
   '/signin': typeof SigninRoute
+  '/support': typeof SupportRoute
   '/dashboard/channels': typeof DashboardChannelsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -135,6 +144,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/dashboard'
     | '/signin'
+    | '/support'
     | '/dashboard/channels'
     | '/dashboard/settings'
     | '/dashboard/'
@@ -148,6 +158,7 @@ export interface FileRouteTypes {
     | '/'
     | '/404'
     | '/signin'
+    | '/support'
     | '/dashboard/channels'
     | '/dashboard/settings'
     | '/dashboard'
@@ -162,6 +173,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/dashboard'
     | '/signin'
+    | '/support'
     | '/dashboard/channels'
     | '/dashboard/settings'
     | '/dashboard/'
@@ -177,12 +189,20 @@ export interface RootRouteChildren {
   R404Route: typeof R404Route
   DashboardRoute: typeof DashboardRouteWithChildren
   SigninRoute: typeof SigninRoute
+  SupportRoute: typeof SupportRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiTelegramCallbackRoute: typeof ApiTelegramCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/signin': {
       id: '/signin'
       path: '/signin'
@@ -297,6 +317,7 @@ const rootRouteChildren: RootRouteChildren = {
   R404Route: R404Route,
   DashboardRoute: DashboardRouteWithChildren,
   SigninRoute: SigninRoute,
+  SupportRoute: SupportRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiTelegramCallbackRoute: ApiTelegramCallbackRoute,
 }
