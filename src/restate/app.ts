@@ -29,6 +29,7 @@ const greeter = restate.service({
     ),
   },
 });
+export type GreeterService = typeof greeter;
 
 restate.serve({
   services: [greeter],
