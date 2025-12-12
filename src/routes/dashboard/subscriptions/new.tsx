@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Group,
+  Paper,
   Select,
   Stack,
   Text,
@@ -24,6 +25,7 @@ import {
   IconCode,
   IconPackage,
   IconRss,
+  IconSparkles,
 } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useCreateSubscription } from './-hooks';
@@ -369,6 +371,38 @@ function NewSubscriptionPage() {
                   {selectedSource.description}
                 </Text>
               </Box>
+
+              {/* Quick Fill - for GitHub sources */}
+              {selectedType.startsWith('github-') &&
+                selectedSource.fields.includes('owner') &&
+                selectedSource.fields.includes('repo') && (
+                  <Paper p="md" radius="md" className={classes.quickFillCard}>
+                    <div className={classes.quickFillHeader}>
+                      <IconSparkles
+                        size={16}
+                        className={classes.quickFillIcon}
+                      />
+                      <span className={classes.quickFillTitle}>Quick Fill</span>
+                    </div>
+                    <TextInput
+                      description="Paste a GitHub URL to auto-fill owner and repo"
+                      placeholder="https://github.com/owner/repo"
+                      onChange={(event) => {
+                        const url = event.currentTarget.value;
+                        // Parse GitHub URL to extract owner and repo
+                        // Supports: https://github.com/owner/repo or https://github.com/owner/repo/...
+                        const match = url.match(
+                          /^https?:\/\/github\.com\/([^/]+)\/([^/]+)/,
+                        );
+                        if (match) {
+                          const [, owner, repo] = match;
+                          form.setFieldValue('owner', owner);
+                          form.setFieldValue('repo', repo);
+                        }
+                      }}
+                    />
+                  </Paper>
+                )}
 
               {/* Owner field - for GitHub and container registries */}
               {selectedSource.fields.includes('owner') && (
