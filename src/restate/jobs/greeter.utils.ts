@@ -1,6 +1,3 @@
-// You can remove this file.
-// It's only purpose is providing stubs for the template.
-
 export function sendNotification(greetingId: string, name: string) {
   if (Math.random() < 0.7 && name == 'Alice') {
     // 70% chance of failure
