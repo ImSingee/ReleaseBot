@@ -25,15 +25,32 @@ import {
   IconUser,
 } from '@tabler/icons-react';
 import { modals } from '@mantine/modals';
+import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import classes from './settings.module.css';
 import { getUserLimits } from './-api/user-limits';
 import { getSubscriptionsCount } from './-api/subscriptions-count';
 import {
+  
   getUserSettings,
-  saveUserNotificationSettings,
+  saveUserNotificationSettings
 } from './-api/user-settings';
+import type {SaveUserSettingsInput} from './-api/user-settings';
 import type { NotificationMode } from '~/db/schema';
+
+// React hook for saving user notification settings
+function useSaveUserNotificationSettings() {
+  return useMutation({
+    mutationFn: (params: SaveUserSettingsInput) =>
+      saveUserNotificationSettings({ data: params }),
+    onSuccess: () => {
+      toast.success('Settings saved successfully');
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Failed to save settings');
+    },
+  });
+}
 
 /**
  * Convert UTC hour to local hour based on user's timezone
@@ -99,30 +116,19 @@ function SettingsPage() {
   const [scheduledTime, setScheduledTime] = useState(
     `${initialLocalHour.toString().padStart(2, '0')}:00`,
   );
-  const [isSaving, setIsSaving] = useState(false);
 
-  const handleSaveSettings = async () => {
-    setIsSaving(true);
-    try {
-      // Convert local hour to UTC hour for storage
-      const localHour = parseInt(scheduledTime.split(':')[0], 10);
-      const utcHour = localHourToUtcHour(localHour);
+  const saveSettingsMutation = useSaveUserNotificationSettings();
 
-      await saveUserNotificationSettings({
-        data: {
-          notificationMode:
-            notificationMode === 'instant' ? 'paused' : notificationMode,
-          scheduledDailyPushTime: notificationMode === 'daily' ? utcHour : null,
-        },
-      });
-      toast.success('Settings saved successfully');
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : 'Failed to save settings',
-      );
-    } finally {
-      setIsSaving(false);
-    }
+  const handleSaveSettings = () => {
+    // Convert local hour to UTC hour for storage
+    const localHour = parseInt(scheduledTime.split(':')[0], 10);
+    const utcHour = localHourToUtcHour(localHour);
+
+    saveSettingsMutation.mutate({
+      notificationMode:
+        notificationMode === 'instant' ? 'paused' : notificationMode,
+      scheduledDailyPushTime: notificationMode === 'daily' ? utcHour : null,
+    });
   };
 
   const handleDeleteAccount = () => {
@@ -293,7 +299,9 @@ function SettingsPage() {
                     notificationMode === 'paused'
                       ? 'var(--mantine-color-violet-light)'
                       : undefined,
+                  cursor: 'pointer',
                 }}
+                onClick={() => setNotificationMode('paused')}
               >
                 <Group align="flex-start" gap="md">
                   <Radio value="paused" mt={2} />
@@ -328,7 +336,9 @@ function SettingsPage() {
                     notificationMode === 'daily'
                       ? 'var(--mantine-color-violet-light)'
                       : undefined,
+                  cursor: 'pointer',
                 }}
+                onClick={() => setNotificationMode('daily')}
               >
                 <Group align="flex-start" gap="md">
                   <Radio value="daily" mt={2} />
@@ -408,7 +418,7 @@ function SettingsPage() {
               variant="filled"
               color="violet"
               onClick={handleSaveSettings}
-              loading={isSaving}
+              loading={saveSettingsMutation.isPending}
             >
               Save
             </Button>
