@@ -417,9 +417,32 @@ function PreviewContent({
                 </Text>
               )}
               {item.summary && (
-                <Text size="sm" mt={4} lineClamp={3}>
+                <Text size="sm" mt={4} c="dimmed" lineClamp={3}>
                   {item.summary}
                 </Text>
+              )}
+              {item.content_text && (
+                <Box
+                  mt={8}
+                  p="xs"
+                  style={{
+                    backgroundColor: 'var(--mantine-color-gray-light)',
+                    borderRadius: 'var(--mantine-radius-sm)',
+                    border: '1px solid var(--mantine-color-default-border)',
+                  }}
+                >
+                  <Text
+                    size="xs"
+                    style={{
+                      whiteSpace: 'pre-wrap',
+                      fontFamily: 'var(--mantine-font-family-monospace)',
+                      lineHeight: 1.5,
+                    }}
+                    lineClamp={10}
+                  >
+                    {item.content_text}
+                  </Text>
+                </Box>
               )}
               {item.url && (
                 <Anchor
