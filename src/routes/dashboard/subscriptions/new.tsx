@@ -46,6 +46,12 @@ type SourceField =
   | 'ignorePreRelease'
   | 'arch';
 
+type QuickFillConfig = {
+  description: string;
+  placeholder: string;
+  parseUrl: (url: string) => Record<string, string> | null;
+};
+
 type SourceType = {
   value: string;
   label: string;
@@ -54,6 +60,20 @@ type SourceType = {
   description: string;
   fields: Array<SourceField>;
   comingSoon?: boolean;
+  quickFill?: QuickFillConfig;
+};
+
+// Shared Quick Fill config for GitHub sources (release, tag, commit)
+const githubQuickFill: QuickFillConfig = {
+  description: 'Paste a GitHub URL to auto-fill owner and repo',
+  placeholder: 'https://github.com/owner/repo',
+  parseUrl: (url) => {
+    const match = url.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)/);
+    if (match) {
+      return { owner: match[1], repo: match[2] };
+    }
+    return null;
+  },
 };
 
 /**
@@ -68,6 +88,7 @@ const SOURCE_TYPES: Array<SourceType> = [
     color: 'gray',
     description: 'Track releases from a GitHub repository',
     fields: ['owner', 'repo', 'ignorePreRelease'],
+    quickFill: githubQuickFill,
   },
   {
     value: 'github-tag',
@@ -76,6 +97,7 @@ const SOURCE_TYPES: Array<SourceType> = [
     color: 'gray',
     description: 'Track tags from a GitHub repository',
     fields: ['owner', 'repo'],
+    quickFill: githubQuickFill,
   },
   {
     value: 'github-commit',
@@ -84,6 +106,7 @@ const SOURCE_TYPES: Array<SourceType> = [
     color: 'gray',
     description: 'Track commits from a GitHub repository',
     fields: ['owner', 'repo'],
+    quickFill: githubQuickFill,
   },
   {
     value: 'dockerhub-image-tag',
@@ -92,6 +115,19 @@ const SOURCE_TYPES: Array<SourceType> = [
     color: 'blue',
     description: 'Track image tags from Docker Hub',
     fields: ['owner', 'image', 'arch'],
+    quickFill: {
+      description: 'Paste a Docker Hub URL to auto-fill owner and image',
+      placeholder: 'https://hub.docker.com/r/owner/image',
+      parseUrl: (url) => {
+        const match = url.match(
+          /^https?:\/\/hub\.docker\.com\/(?:r\/([^/]+)|(_))\/([^/]+)/,
+        );
+        if (match) {
+          return { owner: match[2] ? '_' : match[1], image: match[3] };
+        }
+        return null;
+      },
+    },
   },
   {
     value: 'ghcr-image-tag',
@@ -100,6 +136,22 @@ const SOURCE_TYPES: Array<SourceType> = [
     color: 'gray',
     description: 'Track image tags from GitHub Container Registry',
     fields: ['owner', 'image', 'arch'],
+    quickFill: {
+      description: 'Paste a GHCR URL to auto-fill owner and image',
+      placeholder: 'https://github.com/owner/repo/pkgs/container/image',
+      parseUrl: (url) => {
+        let match = url.match(
+          /^https?:\/\/github\.com\/([^/]+)\/[^/]+\/pkgs\/container\/([^/]+)/,
+        );
+        if (!match) {
+          match = url.match(/^https?:\/\/ghcr\.io\/([^/]+)\/([^/]+)/);
+        }
+        if (match) {
+          return { owner: match[1], image: match[2] };
+        }
+        return null;
+      },
+    },
   },
   {
     value: 'npm-version',
@@ -108,6 +160,19 @@ const SOURCE_TYPES: Array<SourceType> = [
     color: 'red',
     description: 'Track versions of an npm package',
     fields: ['org', 'package'],
+    quickFill: {
+      description: 'Paste an npm URL to auto-fill package info',
+      placeholder: 'https://www.npmjs.com/package/@org/package',
+      parseUrl: (url) => {
+        const match = url.match(
+          /^https?:\/\/(?:www\.)?npmjs\.com\/package\/(?:(@[^/]+)\/)?([^/]+)/,
+        );
+        if (match) {
+          return { org: match[1] || '', package: match[2] };
+        }
+        return null;
+      },
+    },
   },
   {
     value: 'cargo-version',
@@ -116,6 +181,17 @@ const SOURCE_TYPES: Array<SourceType> = [
     color: 'orange',
     description: 'Track versions of a Rust crate',
     fields: ['crate'],
+    quickFill: {
+      description: 'Paste a crates.io URL to auto-fill crate name',
+      placeholder: 'https://crates.io/crates/serde',
+      parseUrl: (url) => {
+        const match = url.match(/^https?:\/\/crates\.io\/crates\/([^/]+)/);
+        if (match) {
+          return { crate: match[1] };
+        }
+        return null;
+      },
+    },
   },
   {
     value: 'advanced',
@@ -372,37 +448,28 @@ function NewSubscriptionPage() {
                 </Text>
               </Box>
 
-              {/* Quick Fill - for GitHub sources */}
-              {selectedType.startsWith('github-') &&
-                selectedSource.fields.includes('owner') &&
-                selectedSource.fields.includes('repo') && (
-                  <Paper p="md" radius="md" className={classes.quickFillCard}>
-                    <div className={classes.quickFillHeader}>
-                      <IconSparkles
-                        size={16}
-                        className={classes.quickFillIcon}
-                      />
-                      <span className={classes.quickFillTitle}>Quick Fill</span>
-                    </div>
-                    <TextInput
-                      description="Paste a GitHub URL to auto-fill owner and repo"
-                      placeholder="https://github.com/owner/repo"
-                      onChange={(event) => {
-                        const url = event.currentTarget.value;
-                        // Parse GitHub URL to extract owner and repo
-                        // Supports: https://github.com/owner/repo or https://github.com/owner/repo/...
-                        const match = url.match(
-                          /^https?:\/\/github\.com\/([^/]+)\/([^/]+)/,
-                        );
-                        if (match) {
-                          const [, owner, repo] = match;
-                          form.setFieldValue('owner', owner);
-                          form.setFieldValue('repo', repo);
-                        }
-                      }}
-                    />
-                  </Paper>
-                )}
+              {/* Quick Fill - for source types with quickFill config */}
+              {selectedSource.quickFill && (
+                <Paper p="md" radius="md" className={classes.quickFillCard}>
+                  <div className={classes.quickFillHeader}>
+                    <IconSparkles size={16} className={classes.quickFillIcon} />
+                    <span className={classes.quickFillTitle}>Quick Fill</span>
+                  </div>
+                  <TextInput
+                    description={selectedSource.quickFill.description}
+                    placeholder={selectedSource.quickFill.placeholder}
+                    onChange={(event) => {
+                      const url = event.currentTarget.value;
+                      const parsed = selectedSource.quickFill?.parseUrl(url);
+                      if (parsed) {
+                        Object.entries(parsed).forEach(([field, value]) => {
+                          form.setFieldValue(field, value);
+                        });
+                      }
+                    }}
+                  />
+                </Paper>
+              )}
 
               {/* Owner field - for GitHub and container registries */}
               {selectedSource.fields.includes('owner') && (
