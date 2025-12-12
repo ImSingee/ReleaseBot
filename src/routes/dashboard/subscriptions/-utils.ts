@@ -61,9 +61,11 @@ export function getSourceDisplayName(
 export function getSourceUrl(config: SubscriptionSourceConfig): string | null {
   switch (config.type) {
     case 'github-release':
+      return `https://github.com/${config.params.owner}/${config.params.repo}/releases`;
     case 'github-tag':
+      return `https://github.com/${config.params.owner}/${config.params.repo}/tags`;
     case 'github-commit':
-      return `https://github.com/${config.params.owner}/${config.params.repo}`;
+      return `https://github.com/${config.params.owner}/${config.params.repo}/commits`;
     case 'dockerhub-image-tag':
       if (config.params.owner === '_' || config.params.owner === 'library') {
         return `https://hub.docker.com/_/${config.params.image}`;
