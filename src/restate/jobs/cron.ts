@@ -120,6 +120,7 @@ const scheduleNextExecution = async (
   try {
     interval = CronExpressionParser.parse(request.cronExpression, {
       currentDate,
+      tz: 'UTC',
     });
   } catch (e) {
     throw new TerminalError(`Invalid cron expression: ${(e as Error).message}`);
