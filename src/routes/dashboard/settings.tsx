@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, createFileRoute, getRouteApi } from '@tanstack/react-router';
 import {
   Avatar,
@@ -5,10 +6,10 @@ import {
   Box,
   Button,
   Card,
-  Divider,
   Group,
+  Radio,
+  Select,
   Stack,
-  Switch,
   Text,
   ThemeIcon,
   Title,
@@ -16,7 +17,10 @@ import {
 import {
   IconAlertTriangle,
   IconBell,
+  IconBellOff,
+  IconClock,
   IconCreditCard,
+  IconRefresh,
   IconTrash,
   IconUser,
 } from '@tabler/icons-react';
@@ -41,6 +45,10 @@ const routeApi = getRouteApi('/dashboard');
 function SettingsPage() {
   const { session } = routeApi.useLoaderData();
   const { userLimits, subscriptionsCount } = Route.useLoaderData();
+
+  // Notification settings state
+  const [notificationMode, setNotificationMode] = useState('scheduled');
+  const [scheduledTime, setScheduledTime] = useState('09:00');
 
   const handleDeleteAccount = () => {
     modals.open({
@@ -185,30 +193,140 @@ function SettingsPage() {
             <Text fw={600}>Notifications</Text>
           </Group>
 
-          <Group justify="space-between">
-            <Box>
-              <Text size="sm" fw={500}>
-                Email Digest
-              </Text>
-              <Text size="xs" c="dimmed">
-                Receive a daily summary of releases
-              </Text>
-            </Box>
-            <Switch defaultChecked={false} />
-          </Group>
+          <Text size="sm" c="dimmed">
+            Choose how you want to receive release notifications
+          </Text>
 
-          <Divider />
+          <Radio.Group value={notificationMode} onChange={setNotificationMode}>
+            <Stack gap="md">
+              {/* Mode 0: Paused */}
+              <Card
+                withBorder
+                radius="md"
+                p="md"
+                style={{
+                  borderColor:
+                    notificationMode === 'paused'
+                      ? 'var(--mantine-color-violet-5)'
+                      : undefined,
+                  backgroundColor:
+                    notificationMode === 'paused'
+                      ? 'var(--mantine-color-violet-light)'
+                      : undefined,
+                }}
+              >
+                <Group align="flex-start" gap="md">
+                  <Radio value="paused" mt={2} />
+                  <Box style={{ flex: 1 }}>
+                    <Group gap="xs" mb={4}>
+                      <IconBellOff
+                        size={16}
+                        color="var(--mantine-color-violet-6)"
+                      />
+                      <Text size="sm" fw={500}>
+                        Paused
+                      </Text>
+                    </Group>
+                    <Text size="xs" c="dimmed">
+                      Temporarily stop receiving all release notifications
+                    </Text>
+                  </Box>
+                </Group>
+              </Card>
 
-          <Group justify="space-between">
-            <Box>
-              <Text size="sm" fw={500}>
-                Marketing Emails
-              </Text>
-              <Text size="xs" c="dimmed">
-                Updates about new features and improvements
-              </Text>
-            </Box>
-            <Switch defaultChecked={false} />
+              {/* Mode 1: Daily scheduled push */}
+              <Card
+                withBorder
+                radius="md"
+                p="md"
+                style={{
+                  borderColor:
+                    notificationMode === 'scheduled'
+                      ? 'var(--mantine-color-violet-5)'
+                      : undefined,
+                  backgroundColor:
+                    notificationMode === 'scheduled'
+                      ? 'var(--mantine-color-violet-light)'
+                      : undefined,
+                }}
+              >
+                <Group align="flex-start" gap="md">
+                  <Radio value="scheduled" mt={2} />
+                  <Box style={{ flex: 1 }}>
+                    <Group gap="xs" mb={4}>
+                      <IconClock
+                        size={16}
+                        color="var(--mantine-color-violet-6)"
+                      />
+                      <Text size="sm" fw={500}>
+                        Daily Scheduled Push
+                      </Text>
+                    </Group>
+                    <Text
+                      size="xs"
+                      c="dimmed"
+                      mb={notificationMode === 'scheduled' ? 'sm' : undefined}
+                    >
+                      Receive a daily digest of all new releases at your
+                      preferred time
+                    </Text>
+                    {notificationMode === 'scheduled' && (
+                      <Select
+                        label={`Push Time (${Intl.DateTimeFormat().resolvedOptions().timeZone})`}
+                        placeholder="Select time"
+                        value={scheduledTime}
+                        onChange={(value) => setScheduledTime(value || '09:00')}
+                        data={Array.from({ length: 24 }, (_, i) => ({
+                          value: `${i.toString().padStart(2, '0')}:00`,
+                          label: `${i.toString().padStart(2, '0')}:00`,
+                        }))}
+                        w={200}
+                        size="xs"
+                      />
+                    )}
+                  </Box>
+                </Group>
+              </Card>
+
+              {/* Mode 2: Instant push on version update */}
+              <Card
+                withBorder
+                radius="md"
+                p="md"
+                style={{
+                  opacity: 0.6,
+                  cursor: 'not-allowed',
+                }}
+              >
+                <Group align="flex-start" gap="md">
+                  <Radio value="instant" disabled mt={2} />
+                  <Box style={{ flex: 1 }}>
+                    <Group gap="xs" mb={4}>
+                      <IconRefresh
+                        size={16}
+                        color="var(--mantine-color-gray-5)"
+                      />
+                      <Text size="sm" fw={500} c="dimmed">
+                        Instant Push on New Release
+                      </Text>
+                      <Badge size="xs" variant="light" color="gray">
+                        Coming Soon
+                      </Badge>
+                    </Group>
+                    <Text size="xs" c="dimmed">
+                      Get notified immediately when a new version is released
+                      (checked hourly)
+                    </Text>
+                  </Box>
+                </Group>
+              </Card>
+            </Stack>
+          </Radio.Group>
+
+          <Group justify="flex-start">
+            <Button variant="filled" color="violet">
+              Save
+            </Button>
           </Group>
         </Stack>
       </Card>
