@@ -1,0 +1,147 @@
+import * as restate from '@restatedev/restate-sdk';
+
+import { telegramNotifier } from './telegram-notifier';
+import type { SubscriptionSourceConfig } from '~/db/schema';
+import { fetchFeed } from '~/anyfeed/client';
+
+// State key for storing feed history
+const STATE_KEY = 'state';
+
+/**
+ * Stored feed item (full data for diff)
+ */
+export type FeedItemState = {
+  id: string;
+  title?: string;
+  url?: string;
+  content_html?: string;
+  content_text?: string;
+  date_published?: string;
+  date_modified?: string;
+};
+
+/**
+ * Full stored state for a subscription
+ */
+export type StoredState = {
+  lastFeed: {
+    title?: string;
+    description?: string;
+    home_page_url?: string;
+  };
+  lastItems: Array<FeedItemState>;
+  lastCheckedAt: string;
+};
+
+/**
+ * Request to check and notify for a subscription
+ */
+export type CheckRequest = {
+  userId: string;
+  telegramChatId: string;
+  sourceConfig: SubscriptionSourceConfig;
+  subscriptionName: string;
+};
+
+export const subscriptionChecker = restate.object({
+  name: 'SubscriptionChecker',
+  handlers: {
+    /**
+     * Check for updates and send notification if there are new items
+     * - First check: store all items as history, no notification
+     * - Subsequent checks: diff and send batch notification for new items
+     */
+    checkAndNotify: async (ctx: restate.ObjectContext, req: CheckRequest) => {
+      // 1. Fetch latest feed from anyfeed API
+      const feed = await ctx.run('fetch-feed', async () => {
+        return fetchFeed(req.sourceConfig);
+      });
+
+      // 2. Get stored full history state
+      const lastState = await ctx.get<StoredState>(STATE_KEY);
+      const isFirstCheck = lastState === null;
+
+      // 3. Calculate new items (diff)
+      let newItems: Array<FeedItemState> = [];
+      if (!isFirstCheck) {
+        const lastItemIds = new Set(lastState.lastItems.map((item) => item.id));
+        newItems = feed.items
+          .filter((item) => !lastItemIds.has(item.id))
+          .map((item) => ({
+            id: item.id,
+            title: item.title,
+            url: item.url,
+            content_html: item.content_html,
+            content_text: item.content_text,
+            date_published: item.date_published,
+            date_modified: item.date_modified,
+          }));
+      }
+
+      // 4. If there are new items and not first check, send batch notification
+      //    First check: store all items as history, don't send notification
+      if (newItems.length > 0 && !isFirstCheck) {
+        // Send one batch notification (containing all new versions)
+        ctx.serviceSendClient(telegramNotifier).sendBatchUpdateNotification({
+          userId: req.userId,
+          telegramChatId: req.telegramChatId,
+          subscriptionName: req.subscriptionName,
+          newItems: newItems.map((item) => ({
+            id: item.id,
+            title: item.title,
+            url: item.url,
+            content_text: item.content_text,
+            date_published: item.date_published,
+          })),
+        });
+      }
+
+      // 5. Update stored state (full)
+      const newState: StoredState = {
+        lastFeed: {
+          title: feed.title,
+          description: feed.description,
+          home_page_url: feed.home_page_url,
+        },
+        lastItems: feed.items.map((item) => ({
+          id: item.id,
+          title: item.title,
+          url: item.url,
+          content_html: item.content_html,
+          content_text: item.content_text,
+          date_published: item.date_published,
+          date_modified: item.date_modified,
+        })),
+        lastCheckedAt: new Date(await ctx.date.now()).toISOString(),
+      };
+      ctx.set<StoredState>(STATE_KEY, newState);
+
+      return {
+        subscriptionId: ctx.key,
+        newItemsCount: newItems.length,
+        totalItems: feed.items.length,
+        isFirstCheck,
+        notificationSent: newItems.length > 0 && !isFirstCheck,
+      };
+    },
+
+    /**
+     * Get current stored state (for debugging)
+     */
+    getState: restate.handlers.object.shared(
+      async (ctx: restate.ObjectSharedContext) => {
+        return ctx.get<StoredState>(STATE_KEY);
+      },
+    ),
+
+    /**
+     * Clear state (call when subscription is deleted)
+     */
+    clear: async (ctx: restate.ObjectContext) => {
+      ctx.clearAll();
+      return { cleared: true, subscriptionId: ctx.key };
+    },
+  },
+});
+
+export type SubscriptionCheckerService = typeof subscriptionChecker;

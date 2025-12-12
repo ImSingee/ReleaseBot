@@ -27,7 +27,7 @@ export function sourceConfigToDynamicRequest(
       params: config.params as Record<string, unknown>,
     },
     output: {
-      limit: 10,
+      limit: 100,
     },
   };
 }

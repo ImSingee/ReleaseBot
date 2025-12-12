@@ -1,5 +1,5 @@
 import * as clients from '@restatedev/restate-sdk-clients';
-import type { GreeterService } from './app';
+import type { GreeterService } from './jobs';
 
 const RESTATE_INGRESS_URL = process.env.RESTATE_INGRESS_URL;
 if (!RESTATE_INGRESS_URL) {
