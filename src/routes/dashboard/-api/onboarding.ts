@@ -15,6 +15,7 @@ export interface OnboardingStatus {
     account: OnboardingStep;
     telegram: OnboardingStep;
     subscription: OnboardingStep;
+    notification: OnboardingStep;
   };
   /** Telegram bind token, only present if telegram is not connected */
   telegramBindToken: string | null;
@@ -87,14 +88,22 @@ export const getOnboardingStatus = createServerFn({
   });
   const subscriptionCompleted = !!subscription;
 
+  // Step 4: Notification - check if user has configured notification settings
+  const userSettings = await db.query.userSettings.findFirst({
+    where: eq(schema.userSettings.userId, userId),
+  });
+  const notificationCompleted = !!userSettings;
+
   // Calculate overall completion
-  const isComplete = telegramCompleted && subscriptionCompleted;
+  const isComplete =
+    telegramCompleted && subscriptionCompleted && notificationCompleted;
 
   return {
     steps: {
       account: { id: 'account', completed: accountCompleted },
       telegram: { id: 'telegram', completed: telegramCompleted },
       subscription: { id: 'subscription', completed: subscriptionCompleted },
+      notification: { id: 'notification', completed: notificationCompleted },
     },
     telegramBindToken,
     isComplete,

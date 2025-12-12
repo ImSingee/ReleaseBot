@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ActionIcon,
   Badge,
@@ -12,6 +12,7 @@ import {
   Modal,
   Paper,
   Progress,
+  Select,
   Stack,
   Text,
   ThemeIcon,
@@ -19,14 +20,97 @@ import {
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import {
+  IconBell,
   IconBrandTelegram,
   IconCheck,
   IconCopy,
   IconExternalLink,
   IconRocket,
 } from '@tabler/icons-react';
+import { toast } from 'sonner';
 import { onboardingQueryOptions } from '../-api/onboarding';
+import {
+  
+  saveUserNotificationSettings
+} from '../-api/user-settings';
 import classes from './onboarding.module.css';
+import type {SaveUserSettingsInput} from '../-api/user-settings';
+
+/**
+ * Convert local hour to UTC hour based on user's timezone
+ */
+function localHourToUtcHour(localHour: number): number {
+  const now = new Date();
+  const localDate = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    localHour,
+  );
+  return localDate.getUTCHours();
+}
+
+function NotificationSettingsModalContent({
+  onSuccess,
+}: {
+  onSuccess: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [scheduledTime, setScheduledTime] = useState('09:00');
+
+  const saveSettingsMutation = useMutation({
+    mutationFn: (params: SaveUserSettingsInput) =>
+      saveUserNotificationSettings({ data: params }),
+    onSuccess: () => {
+      toast.success('Notification settings saved');
+      queryClient.invalidateQueries({ queryKey: ['onboarding'] });
+      onSuccess();
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Failed to save settings');
+    },
+  });
+
+  const handleSave = () => {
+    const localHour = parseInt(scheduledTime.split(':')[0], 10);
+    const utcHour = localHourToUtcHour(localHour);
+
+    saveSettingsMutation.mutate({
+      notificationMode: 'daily',
+      scheduledDailyPushTime: utcHour,
+    });
+  };
+
+  return (
+    <Stack gap="md">
+      <Text size="sm" c="dimmed">
+        Choose when you want to receive your daily release notifications.
+      </Text>
+
+      <Select
+        label={`Push Time (${Intl.DateTimeFormat().resolvedOptions().timeZone})`}
+        description="We'll send you a daily digest at this time"
+        placeholder="Select time"
+        value={scheduledTime}
+        onChange={(value) => setScheduledTime(value || '09:00')}
+        data={Array.from({ length: 24 }, (_, i) => ({
+          value: `${i.toString().padStart(2, '0')}:00`,
+          label: `${i.toString().padStart(2, '0')}:00`,
+        }))}
+      />
+
+      <Button
+        fullWidth
+        color="violet"
+        onClick={handleSave}
+        loading={saveSettingsMutation.isPending}
+        leftSection={<IconBell size={16} />}
+      >
+        Enable Notifications
+      </Button>
+    </Stack>
+  );
+}
 
 function TelegramConnectModalContent({ connectCode }: { connectCode: string }) {
   const handleConnectTelegram = () => {
@@ -112,6 +196,10 @@ export function Onboarding() {
     telegramModalOpened,
     { open: openTelegramModal, close: closeTelegramModal },
   ] = useDisclosure(false);
+  const [
+    notificationModalOpened,
+    { open: openNotificationModal, close: closeNotificationModal },
+  ] = useDisclosure(false);
 
   // Fetch onboarding status with polling when modal is open or onboarding is incomplete
   const [shouldPoll, setShouldPoll] = useState(true);
@@ -158,6 +246,14 @@ export function Onboarding() {
       href: '/dashboard/subscriptions/new',
       actionLabel: 'Start',
     },
+    {
+      id: 'notification',
+      label: 'Set up notifications',
+      description: 'Choose when to receive your daily release digest',
+      completed: onboardingStatus.steps.notification.completed,
+      action: openNotificationModal,
+      actionLabel: 'Configure',
+    },
   ];
 
   const completedCount = steps.filter((s) => s.completed).length;
@@ -180,6 +276,16 @@ export function Onboarding() {
             connectCode={onboardingStatus.telegramBindToken}
           />
         )}
+      </Modal>
+
+      {/* Notification Settings Modal */}
+      <Modal
+        opened={notificationModalOpened}
+        onClose={closeNotificationModal}
+        title="Set Up Notifications"
+        size="md"
+      >
+        <NotificationSettingsModalContent onSuccess={closeNotificationModal} />
       </Modal>
 
       <Card withBorder radius="md" p="lg" className={classes.card}>
