@@ -46,15 +46,36 @@ export async function fetchFeed(
 
   const body = sourceConfigToDynamicRequest(config);
 
-  const data = await ofetch<JSONFeed>(
-    `${ANYFEED_URL}/_/dynamic?format=jsonfeed`,
-    {
-      method: 'POST',
-      body,
-    },
-  );
+  try {
+    const data = await ofetch<JSONFeed>(
+      `${ANYFEED_URL}/_/dynamic?format=jsonfeed`,
+      {
+        method: 'POST',
+        body,
+      },
+    );
 
-  return data;
+    return data;
+  } catch (error: unknown) {
+    // Re-throw error without exposing ANYFEED_URL
+    const fetchError = error as {
+      statusCode?: number;
+      statusMessage?: string;
+      data?: unknown;
+    };
+    if (fetchError.statusCode) {
+      const errorMessage =
+        fetchError.data &&
+        typeof fetchError.data === 'object' &&
+        'error' in fetchError.data
+          ? String((fetchError.data as { error: unknown }).error)
+          : fetchError.statusMessage || 'Unknown error';
+      throw new Error(
+        `Feed fetch failed: ${fetchError.statusCode} ${errorMessage}`,
+      );
+    }
+    throw new Error('Feed fetch failed: Network error');
+  }
 }
 
 /**
