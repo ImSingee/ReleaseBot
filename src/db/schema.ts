@@ -76,7 +76,7 @@ export const notificationChannels = pgTable(
     check('notification_channels_type_check', sql`type IN ('telegram')`),
     check(
       'notification_channels_telegram_chat_id_check',
-      sql`type != 'telegram' OR telegram_chat_id IS NOT NULL`,
+      sql`${table.type} != 'telegram' OR ${table.telegramChatId} IS NOT NULL`,
     ),
   ],
 );
@@ -236,3 +236,45 @@ export const userLimitsRelations = relations(userLimits, ({ one }) => ({
 
 // Type for client use
 export type UserLimit = typeof userLimits.$inferSelect;
+
+/** ================== user settings ================== */
+/**
+ * User notification settings.
+ * Not all users have an entry - if missing, use defaults:
+ * - notification_mode: 'paused'
+ * - scheduled_daily_push_time: null
+ */
+export type NotificationMode = 'paused' | 'daily';
+
+export const userSettings = pgTable(
+  'user_settings',
+  {
+    userId: text('user_id')
+      .primaryKey()
+      .references(() => user.id, RESTRICT),
+    notificationMode: text('notification_mode')
+      .$type<NotificationMode>()
+      .notNull()
+      .default('paused'),
+    /** Hour in UTC (0-23) for daily scheduled push. Frontend converts to/from user's timezone. Required when notification_mode is 'daily'. */
+    scheduledDailyPushTime: integer('scheduled_daily_push_time'),
+    createdAt,
+    updatedAt,
+  },
+  (table) => [
+    check(
+      'user_settings_daily_push_time_check',
+      sql`${table.notificationMode} != 'daily' OR ${table.scheduledDailyPushTime} IS NOT NULL`,
+    ),
+  ],
+);
+
+export const userSettingsRelations = relations(userSettings, ({ one }) => ({
+  user: one(user, {
+    fields: [userSettings.userId],
+    references: [user.id],
+  }),
+}));
+
+// Type for client use
+export type UserSettings = typeof userSettings.$inferSelect;

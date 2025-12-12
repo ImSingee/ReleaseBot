@@ -25,18 +25,57 @@ import {
   IconUser,
 } from '@tabler/icons-react';
 import { modals } from '@mantine/modals';
+import { toast } from 'sonner';
 import classes from './settings.module.css';
 import { getUserLimits } from './-api/user-limits';
 import { getSubscriptionsCount } from './-api/subscriptions-count';
+import {
+  getUserSettings,
+  saveUserNotificationSettings,
+} from './-api/user-settings';
+import type { NotificationMode } from '~/db/schema';
+
+/**
+ * Convert UTC hour to local hour based on user's timezone
+ */
+function utcHourToLocalHour(utcHour: number): number {
+  const now = new Date();
+  // Create a date at UTC midnight, then set the UTC hour
+  const utcDate = new Date(
+    Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate(),
+      utcHour,
+    ),
+  );
+  return utcDate.getHours();
+}
+
+/**
+ * Convert local hour to UTC hour based on user's timezone
+ */
+function localHourToUtcHour(localHour: number): number {
+  const now = new Date();
+  // Create a date at local midnight, then set the local hour
+  const localDate = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    localHour,
+  );
+  return localDate.getUTCHours();
+}
 
 export const Route = createFileRoute('/dashboard/settings')({
   component: SettingsPage,
   loader: async () => {
-    const [userLimits, subscriptionsCount] = await Promise.all([
+    const [userLimits, subscriptionsCount, userSettings] = await Promise.all([
       getUserLimits(),
       getSubscriptionsCount(),
+      getUserSettings(),
     ]);
-    return { userLimits, subscriptionsCount };
+    return { userLimits, subscriptionsCount, userSettings };
   },
 });
 
@@ -44,11 +83,47 @@ const routeApi = getRouteApi('/dashboard');
 
 function SettingsPage() {
   const { session } = routeApi.useLoaderData();
-  const { userLimits, subscriptionsCount } = Route.useLoaderData();
+  const { userLimits, subscriptionsCount, userSettings } =
+    Route.useLoaderData();
 
-  // Notification settings state
-  const [notificationMode, setNotificationMode] = useState('scheduled');
-  const [scheduledTime, setScheduledTime] = useState('09:00');
+  // Notification settings state - initialize from loaded settings
+  // Convert UTC hour to local hour for display
+  const initialLocalHour =
+    userSettings.scheduledDailyPushTime !== null
+      ? utcHourToLocalHour(userSettings.scheduledDailyPushTime)
+      : 9;
+
+  const [notificationMode, setNotificationMode] = useState<
+    NotificationMode | 'instant'
+  >(userSettings.notificationMode);
+  const [scheduledTime, setScheduledTime] = useState(
+    `${initialLocalHour.toString().padStart(2, '0')}:00`,
+  );
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSaveSettings = async () => {
+    setIsSaving(true);
+    try {
+      // Convert local hour to UTC hour for storage
+      const localHour = parseInt(scheduledTime.split(':')[0], 10);
+      const utcHour = localHourToUtcHour(localHour);
+
+      await saveUserNotificationSettings({
+        data: {
+          notificationMode:
+            notificationMode === 'instant' ? 'paused' : notificationMode,
+          scheduledDailyPushTime: notificationMode === 'daily' ? utcHour : null,
+        },
+      });
+      toast.success('Settings saved successfully');
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'Failed to save settings',
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const handleDeleteAccount = () => {
     modals.open({
@@ -197,7 +272,12 @@ function SettingsPage() {
             Choose how you want to receive release notifications
           </Text>
 
-          <Radio.Group value={notificationMode} onChange={setNotificationMode}>
+          <Radio.Group
+            value={notificationMode}
+            onChange={(value) =>
+              setNotificationMode(value as NotificationMode | 'instant')
+            }
+          >
             <Stack gap="md">
               {/* Mode 0: Paused */}
               <Card
@@ -241,17 +321,17 @@ function SettingsPage() {
                 p="md"
                 style={{
                   borderColor:
-                    notificationMode === 'scheduled'
+                    notificationMode === 'daily'
                       ? 'var(--mantine-color-violet-5)'
                       : undefined,
                   backgroundColor:
-                    notificationMode === 'scheduled'
+                    notificationMode === 'daily'
                       ? 'var(--mantine-color-violet-light)'
                       : undefined,
                 }}
               >
                 <Group align="flex-start" gap="md">
-                  <Radio value="scheduled" mt={2} />
+                  <Radio value="daily" mt={2} />
                   <Box style={{ flex: 1 }}>
                     <Group gap="xs" mb={4}>
                       <IconClock
@@ -265,12 +345,12 @@ function SettingsPage() {
                     <Text
                       size="xs"
                       c="dimmed"
-                      mb={notificationMode === 'scheduled' ? 'sm' : undefined}
+                      mb={notificationMode === 'daily' ? 'sm' : undefined}
                     >
                       Receive a daily digest of all new releases at your
                       preferred time
                     </Text>
-                    {notificationMode === 'scheduled' && (
+                    {notificationMode === 'daily' && (
                       <Select
                         label={`Push Time (${Intl.DateTimeFormat().resolvedOptions().timeZone})`}
                         placeholder="Select time"
@@ -324,7 +404,12 @@ function SettingsPage() {
           </Radio.Group>
 
           <Group justify="flex-start">
-            <Button variant="filled" color="violet">
+            <Button
+              variant="filled"
+              color="violet"
+              onClick={handleSaveSettings}
+              loading={isSaving}
+            >
               Save
             </Button>
           </Group>
