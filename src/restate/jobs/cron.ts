@@ -4,6 +4,7 @@ import { TerminalError, serde } from '@restatedev/restate-sdk';
 import type { InvocationId } from '@restatedev/restate-sdk';
 
 type JobRequest = {
+  id?: string;
   cronExpression: string; // The cron expression e.g. "0 0 * * *" (every day at midnight)
   service: string;
   method: string; // Handler to execute with this schedule
@@ -40,7 +41,7 @@ export const cronJobInitiator = restate.service({
     create: async (ctx: restate.Context, request: JobRequest) => {
       // Create a new job ID and initiate the cron job object for that ID
       // We can then address this job object by its ID
-      const jobId = ctx.rand.uuidv4();
+      const jobId = request.id ?? ctx.rand.uuidv4();
       const job = await ctx.objectClient(cronJob, jobId).initiate(request);
       return `Job created with ID ${jobId} and next execution time ${job.next_execution_time}`;
     },
