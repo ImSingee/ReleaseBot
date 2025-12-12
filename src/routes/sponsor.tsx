@@ -1,11 +1,11 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
 import {
   Anchor,
+  Badge,
   Box,
   Button,
   Container,
   Group,
-  List,
   Stack,
   Text,
   Title,
@@ -30,22 +30,25 @@ const BENEFITS = [
   {
     icon: IconInfinity,
     title: 'Unlimited Subscriptions',
-    description: 'No limits on feeds',
+    description: 'No restrictions on the number of feeds you can subscribe to',
   },
   {
     icon: IconRefresh,
-    title: 'Hourly Refresh',
-    description: 'Instead of every day',
+    title: 'Instant Push',
+    description: 'Get notified immediately when a new version is released',
+    comingSoon: true,
   },
   {
     icon: IconShieldCheck,
     title: 'Never Paused',
-    description: 'No monthly login required',
+    description:
+      "Free users need to login monthly to keep their account active; sponsors don't",
   },
   {
     icon: IconCheck,
     title: 'Refund Guarantee',
-    description: 'If service stops in 1 year',
+    description:
+      'You can enjoy these rights for life. However, if the service shuts down within one year, you can request a full refund of your sponsorship',
   },
 ];
 
@@ -100,9 +103,16 @@ function SponsorPage() {
                       <benefit.icon size={20} />
                     </div>
                     <div className={classes.benefitText}>
-                      <Text className={classes.benefitTitle}>
-                        {benefit.title}
-                      </Text>
+                      <Group gap="xs" wrap="nowrap">
+                        <Text className={classes.benefitTitle}>
+                          {benefit.title}
+                        </Text>
+                        {'comingSoon' in benefit && benefit.comingSoon && (
+                          <Badge size="xs" variant="light" color="gray">
+                            Coming Soon
+                          </Badge>
+                        )}
+                      </Group>
                       <Text className={classes.benefitDesc}>
                         {benefit.description}
                       </Text>
@@ -143,41 +153,6 @@ function SponsorPage() {
               <br />
               <Text component="span">Typically processed within 24 hours.</Text>
             </Text>
-          </div>
-
-          {/* Details */}
-          <div className={classes.details}>
-            <Text className={classes.detailsTitle}>What You Get</Text>
-            <List spacing="sm" className={classes.detailsList}>
-              <List.Item>
-                <Text component="span" fw={600}>
-                  Unlimited Subscriptions
-                </Text>{' '}
-                — No restrictions on the number of feeds you can subscribe to
-              </List.Item>
-              <List.Item>
-                <Text component="span" fw={600}>
-                  Hourly Refresh
-                </Text>{' '}
-                — Feeds refresh every hour instead of once per day for free
-                users
-              </List.Item>
-              <List.Item>
-                <Text component="span" fw={600}>
-                  Never Paused
-                </Text>{' '}
-                — Free users need to login monthly to keep their account active;
-                sponsors don't
-              </List.Item>
-              <List.Item>
-                <Text component="span" fw={600}>
-                  Refund Guarantee
-                </Text>{' '}
-                — You can enjoy these rights for life. However, if the service
-                shuts down within one year, you can request a full refund of
-                your sponsorship
-              </List.Item>
-            </List>
           </div>
         </Stack>
       </Container>
