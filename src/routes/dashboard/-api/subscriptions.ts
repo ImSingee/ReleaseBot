@@ -12,6 +12,7 @@ import type { Subscription, SubscriptionSourceConfig } from '~/db/schema';
 import { auth } from '~auth/server';
 import { db, schema } from '~/db';
 import { fetchFeedPreview } from '~/anyfeed';
+import { subscriptionCheckerClient } from '~/restate/client';
 
 // Re-export type for client use
 export type { Subscription };
@@ -165,6 +166,17 @@ export const createSubscription = createServerFn({
         enabled: true,
       })
       .returning();
+
+    // Trigger initial check via Restate to populate feed history
+    // First check won't send notifications, just stores historical data
+    // Using send() for fire-and-forget (non-blocking)
+    void subscriptionCheckerClient(subscription.id).checkAndNotify({
+      userId,
+      telegramChatId: '', // Not needed for first check (no notification sent)
+      sourceConfig,
+      subscriptionName: subscription.name || `${subscription.source}`,
+      trigger: 'init',
+    });
 
     return subscription;
   });

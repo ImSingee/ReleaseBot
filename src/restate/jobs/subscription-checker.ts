@@ -34,6 +34,11 @@ export type StoredState = {
 };
 
 /**
+ * Trigger source for the check request
+ */
+export type CheckTrigger = 'init' | 'cron';
+
+/**
  * Request to check and notify for a subscription
  */
 export type CheckRequest = {
@@ -41,6 +46,8 @@ export type CheckRequest = {
   telegramChatId: string;
   sourceConfig: SubscriptionSourceConfig;
   subscriptionName: string;
+  /** Optional: source of the trigger (init = subscription creation, cron = scheduled check) */
+  trigger?: CheckTrigger;
 };
 
 export const subscriptionChecker = restate.object({
@@ -122,6 +129,7 @@ export const subscriptionChecker = restate.object({
         totalItems: feed.items.length,
         isFirstCheck,
         notificationSent: newItems.length > 0 && !isFirstCheck,
+        trigger: req.trigger,
       };
     },
 
