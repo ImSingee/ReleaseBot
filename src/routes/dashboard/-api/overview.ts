@@ -44,6 +44,6 @@ export const getOverviewStats = createServerFn({
 
   return {
     subscriptionsCount: subscriptionsResult.count,
-    notificationsTodayCount: todayStats ? parseInt(todayStats.count, 10) : 0,
+    notificationsTodayCount: todayStats?.count ?? 0,
   };
 });

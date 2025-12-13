@@ -182,7 +182,7 @@ export const notificationStats = pgTable(
     /** UTC date in YYYY-MM-DD format */
     date: text().notNull(),
     /** Number of notifications sent on this date */
-    count: text().notNull().default('0'),
+    count: integer().notNull().default(0),
     createdAt,
     updatedAt,
   },

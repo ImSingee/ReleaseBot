@@ -104,12 +104,12 @@ export const telegramNotifier = restate.service({
           .values({
             userId: req.userId,
             date: today,
-            count: '1',
+            count: 1,
           })
           .onConflictDoUpdate({
             target: [notificationStats.userId, notificationStats.date],
             set: {
-              count: sql`(${notificationStats.count}::int + 1)::text`,
+              count: sql`${notificationStats.count} + 1`,
               updatedAt: new Date(),
             },
           });

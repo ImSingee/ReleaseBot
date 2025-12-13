@@ -1,0 +1,1 @@
+ALTER TABLE "notification_stats" ALTER COLUMN "count" SET DATA TYPE integer;
