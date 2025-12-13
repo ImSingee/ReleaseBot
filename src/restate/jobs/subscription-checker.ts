@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import { telegramNotifier } from './telegram-notifier';
 import { db } from '~/db';
 import { subscriptions } from '~/db/schema';
-import { fetchFeed } from '~/anyfeed/client';
+import { FeedFetchError, fetchFeed } from '~/anyfeed/client';
 
 // State key for storing feed history
 const STATE_KEY = 'state';
@@ -101,8 +101,22 @@ export const subscriptionChecker = restate.object({
         subscriptionInfo.name || `${subscriptionInfo.source}`;
 
       // 2. Fetch latest feed from anyfeed API
+      // Handle errors based on whether they are retryable:
+      // - 5xx errors (server errors) and network errors: let Restate retry
+      // - 4xx errors (client/config errors): throw TerminalError to stop retries
       const feed = await ctx.run('fetch-feed', async () => {
-        return fetchFeed(sourceConfig);
+        try {
+          return await fetchFeed(sourceConfig);
+        } catch (error) {
+          if (error instanceof FeedFetchError && !error.isRetryable) {
+            // Config error (4xx) - don't retry
+            throw new TerminalError(error.message, {
+              errorCode: error.statusCode,
+            });
+          }
+          // Server error (5xx) or network error - let Restate retry
+          throw error;
+        }
       });
 
       // 3. Get stored full history state

@@ -5,6 +5,35 @@ import type { DynamicRequest, JSONFeed } from './types';
 
 const ANYFEED_URL = process.env.ANYFEED_URL;
 
+/**
+ * Custom error class for feed fetch errors
+ * Includes HTTP status code to help determine retry behavior
+ */
+export class FeedFetchError extends Error {
+  public readonly statusCode: number | undefined;
+
+  constructor(message: string, statusCode?: number) {
+    super(message);
+    this.name = 'FeedFetchError';
+    this.statusCode = statusCode;
+  }
+
+  /**
+   * Check if this error should be retried
+   * - 5xx errors (server errors): should retry
+   * - 4xx errors (client/config errors): should NOT retry
+   * - Network errors (no status code): should retry
+   */
+  get isRetryable(): boolean {
+    if (this.statusCode === undefined) {
+      // Network error, should retry
+      return true;
+    }
+    // Only retry on 5xx server errors
+    return this.statusCode >= 500 && this.statusCode < 600;
+  }
+}
+
 if (!ANYFEED_URL) {
   console.warn('ANYFEED_URL environment variable is not set');
 }
@@ -58,6 +87,7 @@ export async function fetchFeed(
     return data;
   } catch (error: unknown) {
     // Re-throw error without exposing ANYFEED_URL
+    // Use FeedFetchError to include status code for retry decisions
     const fetchError = error as {
       statusCode?: number;
       statusMessage?: string;
@@ -70,11 +100,13 @@ export async function fetchFeed(
         'error' in fetchError.data
           ? String((fetchError.data as { error: unknown }).error)
           : fetchError.statusMessage || 'Unknown error';
-      throw new Error(
+      throw new FeedFetchError(
         `Feed fetch failed: ${fetchError.statusCode} ${errorMessage}`,
+        fetchError.statusCode,
       );
     }
-    throw new Error('Feed fetch failed: Network error');
+    // Network error - no status code, should be retried
+    throw new FeedFetchError('Feed fetch failed: Network error');
   }
 }
 
