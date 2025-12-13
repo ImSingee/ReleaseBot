@@ -1,16 +1,28 @@
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
-import { and, count, eq } from 'drizzle-orm';
+import { and, count, eq, gte } from 'drizzle-orm';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
+import type { SubscriptionSourceType } from '~/db/schema';
 import { auth } from '~auth/server';
 import { db, schema } from '~/db';
 
 dayjs.extend(utc);
 
+export interface NotificationDayStat {
+  date: string;
+  count: number;
+}
+
+export interface SubscriptionSourceStat {
+  source: SubscriptionSourceType;
+  count: number;
+}
+
 export interface OverviewStats {
   subscriptionsCount: number;
-  notificationsTodayCount: number;
+  notificationsLast7Days: Array<NotificationDayStat>;
+  subscriptionSources: Array<SubscriptionSourceStat>;
 }
 
 // Get overview stats for the current user
@@ -32,18 +44,50 @@ export const getOverviewStats = createServerFn({
     .from(schema.subscriptions)
     .where(eq(schema.subscriptions.userId, userId));
 
-  // Get today's notifications count (UTC date)
-  const todayUtc = dayjs.utc().format('YYYY-MM-DD');
+  // Get last 7 days notifications (UTC date)
+  const today = dayjs.utc();
+  const sevenDaysAgo = today.subtract(6, 'day').format('YYYY-MM-DD');
 
-  const todayStats = await db.query.notificationStats.findFirst({
+  const statsRows = await db.query.notificationStats.findMany({
     where: and(
       eq(schema.notificationStats.userId, userId),
-      eq(schema.notificationStats.date, todayUtc),
+      gte(schema.notificationStats.date, sevenDaysAgo),
     ),
   });
 
+  // Create a map of date -> count from DB results
+  const statsMap = new Map(statsRows.map((row) => [row.date, row.count]));
+
+  // Build array for last 7 days (oldest to newest)
+  const notificationsLast7Days: Array<NotificationDayStat> = [];
+  for (let i = 6; i >= 0; i--) {
+    const date = today.subtract(i, 'day').format('YYYY-MM-DD');
+    notificationsLast7Days.push({
+      date,
+      count: statsMap.get(date) ?? 0,
+    });
+  }
+
+  // Get subscription sources distribution
+  const sourcesResult = await db
+    .select({
+      source: schema.subscriptions.source,
+      count: count(),
+    })
+    .from(schema.subscriptions)
+    .where(eq(schema.subscriptions.userId, userId))
+    .groupBy(schema.subscriptions.source);
+
+  const subscriptionSources: Array<SubscriptionSourceStat> = sourcesResult.map(
+    (row) => ({
+      source: row.source,
+      count: row.count,
+    }),
+  );
+
   return {
     subscriptionsCount: subscriptionsResult.count,
-    notificationsTodayCount: todayStats?.count ?? 0,
+    notificationsLast7Days,
+    subscriptionSources,
   };
 });

@@ -1,13 +1,9 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
 import {
-  ActionIcon,
   Alert,
-  Badge,
   Box,
   Button,
-  Card,
   Group,
-  Menu,
   Paper,
   SimpleGrid,
   Stack,
@@ -15,21 +11,10 @@ import {
   ThemeIcon,
   Title,
 } from '@mantine/core';
-import {
-  IconAlertTriangle,
-  IconBell,
-  IconBrandDocker,
-  IconBrandGithub,
-  IconBrandNpm,
-  IconDots,
-  IconEdit,
-  IconExternalLink,
-  IconList,
-  IconPackage,
-  IconPlus,
-  IconTrash,
-} from '@tabler/icons-react';
+import { AreaChart, DonutChart } from '@mantine/charts';
+import { IconAlertTriangle, IconBell, IconList } from '@tabler/icons-react';
 import { toast } from 'sonner';
+import dayjs from 'dayjs';
 import { AccountExpirationAlert } from './-overview/account-expiration-alert';
 import { Onboarding } from './-overview/onboarding';
 import { getOverviewStats } from './-api/overview';
@@ -47,26 +32,16 @@ export const Route = createFileRoute('/dashboard/')({
   },
 });
 
-const RECENT_SUBSCRIPTIONS: Array<{
-  id: string;
-  name: string;
-  type: 'github' | 'docker' | 'npm' | 'cargo';
-  source: string;
-  lastUpdate: string | null;
-}> = [];
-
-const SOURCE_ICONS = {
-  github: IconBrandGithub,
-  docker: IconBrandDocker,
-  npm: IconBrandNpm,
-  cargo: IconPackage,
-};
-
-const SOURCE_COLORS = {
-  github: 'gray',
-  docker: 'blue',
-  npm: 'red',
-  cargo: 'orange',
+// Source type display names and colors (using vibrant colors)
+const SOURCE_DISPLAY_CONFIG: Record<string, { name: string; color: string }> = {
+  'github-release': { name: 'GitHub Release', color: 'grape.6' },
+  'github-tag': { name: 'GitHub Tag', color: 'violet.6' },
+  'github-commit': { name: 'GitHub Commit', color: 'indigo.6' },
+  'dockerhub-image-tag': { name: 'Docker Hub', color: 'blue.5' },
+  'ghcr-image-tag': { name: 'GHCR', color: 'cyan.5' },
+  'npm-version': { name: 'NPM', color: 'red.5' },
+  'cargo-version': { name: 'Cargo', color: 'orange.5' },
+  advanced: { name: 'Advanced', color: 'teal.5' },
 };
 
 function StatCard({
@@ -143,6 +118,11 @@ function PausedReasonAlert() {
 function StatsCards() {
   const stats = Route.useLoaderData();
 
+  // Get today's notification count (last item in the array)
+  const notificationsToday =
+    stats.notificationsLast7Days[stats.notificationsLast7Days.length - 1]
+      ?.count ?? 0;
+
   return (
     <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md">
       <Paper
@@ -175,12 +155,117 @@ function StatsCards() {
       >
         <StatCard
           label="Notifications Today"
-          value={stats.notificationsTodayCount.toString()}
+          value={notificationsToday.toString()}
           icon={IconBell}
           color="blue"
         />
       </Paper>
     </SimpleGrid>
+  );
+}
+
+function SubscriptionSourcesChart() {
+  const stats = Route.useLoaderData();
+
+  // Transform API data to chart format
+  const chartData = stats.subscriptionSources.map((item) => {
+    const config = SOURCE_DISPLAY_CONFIG[item.source] ?? {
+      name: item.source,
+      color: 'gray.6',
+    };
+    return {
+      name: config.name,
+      value: item.count,
+      color: config.color,
+    };
+  });
+
+  const totalSubscriptions = chartData.reduce(
+    (sum, item) => sum + item.value,
+    0,
+  );
+
+  return (
+    <Paper p="md" radius="md" withBorder>
+      <Group justify="space-between" mb="md">
+        <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+          Subscription Sources
+        </Text>
+        <Text size="sm" fw={600} c="violet">
+          {totalSubscriptions} total
+        </Text>
+      </Group>
+      <Group justify="center">
+        <DonutChart
+          data={chartData}
+          size={140}
+          thickness={24}
+          tooltipDataSource="segment"
+          chartLabel={totalSubscriptions.toString()}
+        />
+      </Group>
+      <SimpleGrid cols={2} mt="md" spacing="xs">
+        {chartData.map((item) => (
+          <Group key={item.name} gap="xs">
+            <Box
+              w={12}
+              h={12}
+              style={{
+                borderRadius: 2,
+                backgroundColor: `var(--mantine-color-${item.color.replace('.', '-')})`,
+              }}
+            />
+            <Text size="xs" c="dimmed">
+              {item.name}: {item.value}
+            </Text>
+          </Group>
+        ))}
+      </SimpleGrid>
+    </Paper>
+  );
+}
+
+function WeeklyTrendChart() {
+  const stats = Route.useLoaderData();
+
+  // Format data for chart
+  const chartData = stats.notificationsLast7Days.map((item) => ({
+    date: dayjs(item.date).format('M/D'),
+    notifications: item.count,
+  }));
+
+  const totalNotifications = chartData.reduce(
+    (sum, item) => sum + item.notifications,
+    0,
+  );
+
+  return (
+    <Paper p="md" radius="md" withBorder h="100%">
+      <Stack h="100%" gap="xs">
+        <Group justify="space-between">
+          <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+            Weekly Notification Trend
+          </Text>
+          <Text size="sm" fw={600} c="teal">
+            {totalNotifications} this week
+          </Text>
+        </Group>
+        <Box style={{ flex: 1, minHeight: 160 }}>
+          <AreaChart
+            h="100%"
+            data={chartData}
+            dataKey="date"
+            series={[{ name: 'notifications', color: 'teal.6' }]}
+            tickLine="none"
+            gridAxis="x"
+            withYAxis={false}
+            withLegend={false}
+            curveType="monotone"
+            fillOpacity={0.3}
+          />
+        </Box>
+      </Stack>
+    </Paper>
   );
 }
 
@@ -207,112 +292,14 @@ function DashboardOverview() {
       {/* Account Expiration Alert */}
       <AccountExpirationAlert />
 
-      {/* Recent Subscriptions */}
-      <Card withBorder radius="md" p="lg">
-        <Stack gap="md">
-          <Group justify="space-between">
-            <div>
-              <Text fw={600}>Recent Subscriptions</Text>
-              <Text size="sm" c="dimmed">
-                Your latest tracked sources
-              </Text>
-            </div>
-            {RECENT_SUBSCRIPTIONS.length > 0 && (
-              <Button
-                component={Link}
-                to="/dashboard/subscriptions"
-                variant="subtle"
-                size="xs"
-                rightSection={<IconExternalLink size={14} />}
-              >
-                View All
-              </Button>
-            )}
-          </Group>
+      {/* Statistics Charts */}
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+        {/* Subscription Sources Distribution */}
+        <SubscriptionSourcesChart />
 
-          {RECENT_SUBSCRIPTIONS.length === 0 ? (
-            <Box className={classes.emptyState}>
-              <ThemeIcon size={48} radius="xl" variant="light" color="gray">
-                <IconList size={24} />
-              </ThemeIcon>
-              <Text c="dimmed" size="sm" ta="center" mt="md">
-                No subscriptions yet
-              </Text>
-              <Button
-                component={Link}
-                to="/dashboard/subscriptions/new"
-                variant="light"
-                mt="md"
-                leftSection={<IconPlus size={16} />}
-              >
-                Add Your First Subscription
-              </Button>
-            </Box>
-          ) : (
-            <Stack gap="xs">
-              {RECENT_SUBSCRIPTIONS.map((sub) => {
-                const Icon = SOURCE_ICONS[sub.type];
-                const color = SOURCE_COLORS[sub.type];
-                return (
-                  <Paper
-                    key={sub.id}
-                    p="sm"
-                    radius="sm"
-                    withBorder
-                    className={classes.subscriptionItem}
-                  >
-                    <Group justify="space-between" wrap="nowrap">
-                      <Group gap="sm" wrap="nowrap">
-                        <ThemeIcon
-                          size={36}
-                          radius="md"
-                          variant="light"
-                          color={color}
-                        >
-                          <Icon size={18} />
-                        </ThemeIcon>
-                        <div>
-                          <Text fw={500} size="sm" lineClamp={1}>
-                            {sub.name}
-                          </Text>
-                          <Text size="xs" c="dimmed" lineClamp={1}>
-                            {sub.source}
-                          </Text>
-                        </div>
-                      </Group>
-                      <Group gap="xs" wrap="nowrap">
-                        {sub.lastUpdate && (
-                          <Badge size="xs" variant="light" color="green">
-                            {sub.lastUpdate}
-                          </Badge>
-                        )}
-                        <Menu position="bottom-end" withArrow>
-                          <Menu.Target>
-                            <ActionIcon variant="subtle" size="sm">
-                              <IconDots size={16} />
-                            </ActionIcon>
-                          </Menu.Target>
-                          <Menu.Dropdown>
-                            <Menu.Item leftSection={<IconEdit size={14} />}>
-                              Edit
-                            </Menu.Item>
-                            <Menu.Item
-                              leftSection={<IconTrash size={14} />}
-                              color="red"
-                            >
-                              Delete
-                            </Menu.Item>
-                          </Menu.Dropdown>
-                        </Menu>
-                      </Group>
-                    </Group>
-                  </Paper>
-                );
-              })}
-            </Stack>
-          )}
-        </Stack>
-      </Card>
+        {/* Weekly Notification Trend */}
+        <WeeklyTrendChart />
+      </SimpleGrid>
     </Stack>
   );
 }
