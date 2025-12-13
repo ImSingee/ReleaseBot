@@ -198,18 +198,13 @@ export function Onboarding() {
     { open: openNotificationModal, close: closeNotificationModal },
   ] = useDisclosure(false);
 
-  // Fetch onboarding status with polling when modal is open or onboarding is incomplete
-  const [shouldPoll, setShouldPoll] = useState(true);
+  // Fetch onboarding status with polling (auto-stops when onboarding is complete)
   const { data: onboardingStatus } = useQuery({
-    ...onboardingQueryOptions(shouldPoll),
+    ...onboardingQueryOptions(),
     // Auto-close modal when telegram is connected
     select: (data) => {
       if (data.steps.telegram.completed && telegramModalOpened) {
         closeTelegramModal();
-      }
-      // Stop polling when onboarding is complete
-      if (data.isComplete && shouldPoll) {
-        setShouldPoll(false);
       }
       return data;
     },

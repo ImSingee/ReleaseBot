@@ -1,4 +1,5 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
 import {
   Alert,
   Box,
@@ -18,17 +19,19 @@ import dayjs from 'dayjs';
 import { AccountExpirationAlert } from './-overview/account-expiration-alert';
 import { Onboarding } from './-overview/onboarding';
 import { getOverviewStats } from './-api/overview';
+import { getOnboardingStatus, onboardingQueryOptions } from './-api/onboarding';
 import { getUserSettings } from './-api/user-settings';
 import classes from './index.module.css';
 
 export const Route = createFileRoute('/dashboard/')({
   component: DashboardOverview,
   loader: async () => {
-    const [overviewStats, userSettings] = await Promise.all([
+    const [overviewStats, userSettings, onboardingStatus] = await Promise.all([
       getOverviewStats(),
       getUserSettings(),
+      getOnboardingStatus(),
     ]);
-    return { ...overviewStats, userSettings };
+    return { ...overviewStats, userSettings, onboardingStatus };
   },
 });
 
@@ -270,13 +273,21 @@ function WeeklyTrendChart() {
 }
 
 function DashboardOverview() {
+  const loaderData = Route.useLoaderData();
+  // Use useQuery to get real-time onboarding status updates
+  const { data: onboardingStatus } = useQuery({
+    ...onboardingQueryOptions(),
+    initialData: loaderData.onboardingStatus,
+  });
+  const isOnboardingComplete = onboardingStatus.isComplete;
+
   return (
     <Stack gap="lg">
       {/* Page Header */}
       <Box>
         <Title order={2}>Overview</Title>
         <Text c="dimmed" size="sm">
-          Welcome back! Here&apos;s your subscription summary.
+          Welcome back!
         </Text>
       </Box>
 
@@ -286,20 +297,24 @@ function DashboardOverview() {
       {/* Stats Cards */}
       <StatsCards />
 
-      {/* Onboarding - self-contained, fetches its own data */}
-      <Onboarding />
+      {/* Onboarding - only show when onboarding is not complete */}
+      {!isOnboardingComplete && <Onboarding />}
 
-      {/* Account Expiration Alert */}
-      <AccountExpirationAlert />
+      {/* Account Expiration Alert & Statistics Charts - only show when onboarding is complete */}
+      {isOnboardingComplete && (
+        <>
+          <AccountExpirationAlert />
 
-      {/* Statistics Charts */}
-      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
-        {/* Subscription Sources Distribution */}
-        <SubscriptionSourcesChart />
+          {/* Statistics Charts */}
+          <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+            {/* Subscription Sources Distribution */}
+            <SubscriptionSourcesChart />
 
-        {/* Weekly Notification Trend */}
-        <WeeklyTrendChart />
-      </SimpleGrid>
+            {/* Weekly Notification Trend */}
+            <WeeklyTrendChart />
+          </SimpleGrid>
+        </>
+      )}
     </Stack>
   );
 }

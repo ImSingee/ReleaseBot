@@ -110,11 +110,11 @@ export const getOnboardingStatus = createServerFn({
   };
 });
 
-export const onboardingQueryOptions = (polling = false) =>
+export const onboardingQueryOptions = () =>
   queryOptions({
     queryKey: ['onboarding'],
     queryFn: () => getOnboardingStatus(),
     refetchOnWindowFocus: true,
     // Poll every 5 seconds if onboarding is not complete
-    refetchInterval: polling ? 5000 : false,
+    refetchInterval: (query) => (query.state.data?.isComplete ? false : 5000),
   });
