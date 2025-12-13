@@ -171,10 +171,6 @@ export const createSubscription = createServerFn({
     // First check won't send notifications, just stores historical data
     // Using send() for fire-and-forget (non-blocking)
     void subscriptionCheckerClient(subscription.id).checkAndNotify({
-      userId,
-      telegramChatId: '', // Not needed for first check (no notification sent)
-      sourceConfig,
-      subscriptionName: subscription.name || `${subscription.source}`,
       trigger: 'init',
     });
 

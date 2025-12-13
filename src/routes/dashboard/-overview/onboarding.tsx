@@ -29,12 +29,9 @@ import {
 } from '@tabler/icons-react';
 import { toast } from 'sonner';
 import { onboardingQueryOptions } from '../-api/onboarding';
-import {
-  
-  saveUserNotificationSettings
-} from '../-api/user-settings';
+import { saveUserNotificationSettings } from '../-api/user-settings';
 import classes from './onboarding.module.css';
-import type {SaveUserSettingsInput} from '../-api/user-settings';
+import type { SaveUserSettingsInput } from '../-api/user-settings';
 
 /**
  * Convert local hour to UTC hour based on user's timezone

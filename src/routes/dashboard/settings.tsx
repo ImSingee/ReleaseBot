@@ -31,11 +31,10 @@ import classes from './settings.module.css';
 import { getUserLimits } from './-api/user-limits';
 import { getSubscriptionsCount } from './-api/subscriptions-count';
 import {
-  
   getUserSettings,
-  saveUserNotificationSettings
+  saveUserNotificationSettings,
 } from './-api/user-settings';
-import type {SaveUserSettingsInput} from './-api/user-settings';
+import type { SaveUserSettingsInput } from './-api/user-settings';
 import type { NotificationMode } from '~/db/schema';
 
 // React hook for saving user notification settings

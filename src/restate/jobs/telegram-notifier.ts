@@ -1,9 +1,9 @@
 import * as restate from '@restatedev/restate-sdk';
 import { TerminalError } from '@restatedev/restate-sdk';
-import { sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import { db } from '~/db';
-import { notificationStats } from '~/db/schema';
+import { notificationChannels, notificationStats } from '~/db/schema';
 
 // Telegram API permanent error codes (should not retry)
 const TELEGRAM_PERMANENT_ERROR_CODES = [
@@ -33,7 +33,6 @@ export type NewItemInfo = {
 
 export type BatchUpdateNotificationRequest = {
   userId: string;
-  telegramChatId: string;
   subscriptionName: string;
   newItems: Array<NewItemInfo>;
 };
@@ -44,26 +43,58 @@ export const telegramNotifier = restate.service({
     /**
      * Send batch update notification and record stats
      * Multiple new versions are combined into one message
+     * Fetches telegramChatId internally based on userId
      */
     sendBatchUpdateNotification: async (
       ctx: restate.Context,
       req: BatchUpdateNotificationRequest,
     ) => {
-      // 1. Format batch message
+      // 1. Fetch telegram channel for the user
+      const telegramChatId = await ctx.run(
+        'fetch-telegram-chat-id',
+        async () => {
+          const [channel] = await db
+            .select({
+              telegramChatId: notificationChannels.telegramChatId,
+            })
+            .from(notificationChannels)
+            .where(
+              and(
+                eq(notificationChannels.userId, req.userId),
+                eq(notificationChannels.type, 'telegram'),
+                eq(notificationChannels.enabled, true),
+              ),
+            );
+
+          return channel?.telegramChatId ?? null;
+        },
+      );
+
+      // If no telegram channel configured, skip notification
+      if (!telegramChatId) {
+        return {
+          sent: false,
+          userId: req.userId,
+          itemCount: req.newItems.length,
+          reason: 'no_telegram_channel',
+        };
+      }
+
+      // 2. Format batch message
       const message = formatBatchNotificationMessage(
         req.subscriptionName,
         req.newItems,
       );
 
-      // 2. Send Telegram message (with permanent error detection)
+      // 3. Send Telegram message (with permanent error detection)
       await ctx.run('send-telegram', async () => {
         await sendTelegramMessageWithErrorHandling(
-          Number(req.telegramChatId),
+          Number(telegramChatId),
           message,
         );
       });
 
-      // 3. Update notification stats (notificationStats table)
+      // 4. Update notification stats (notificationStats table)
       //    Note: one batch notification counts as 1, not by item count
       await ctx.run('update-stats', async () => {
         const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD

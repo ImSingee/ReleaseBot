@@ -1,7 +1,10 @@
 import * as restate from '@restatedev/restate-sdk';
+import { TerminalError } from '@restatedev/restate-sdk';
+import { eq } from 'drizzle-orm';
 
 import { telegramNotifier } from './telegram-notifier';
-import type { SubscriptionSourceConfig } from '~/db/schema';
+import { db } from '~/db';
+import { subscriptions } from '~/db/schema';
 import { fetchFeed } from '~/anyfeed/client';
 
 // State key for storing feed history
@@ -40,13 +43,11 @@ export type CheckTrigger = 'init' | 'cron';
 
 /**
  * Request to check and notify for a subscription
+ * All other data (userId, telegramChatId, sourceConfig, subscriptionName)
+ * are fetched from database using ctx.key (subscriptionId)
  */
 export type CheckRequest = {
-  userId: string;
-  telegramChatId: string;
-  sourceConfig: SubscriptionSourceConfig;
-  subscriptionName: string;
-  /** Optional: source of the trigger (init = subscription creation, cron = scheduled check) */
+  /** Source of the trigger (init = subscription creation, cron = scheduled check) */
   trigger?: CheckTrigger;
 };
 
@@ -59,16 +60,56 @@ export const subscriptionChecker = restate.object({
      * - Subsequent checks: diff and send batch notification for new items
      */
     checkAndNotify: async (ctx: restate.ObjectContext, req: CheckRequest) => {
-      // 1. Fetch latest feed from anyfeed API
-      const feed = await ctx.run('fetch-feed', async () => {
-        return fetchFeed(req.sourceConfig);
+      const subscriptionId = ctx.key;
+
+      // 1. Fetch subscription info from database
+      const subscriptionInfo = await ctx.run('fetch-subscription', async () => {
+        const [subscription] = await db
+          .select({
+            id: subscriptions.id,
+            userId: subscriptions.userId,
+            name: subscriptions.name,
+            source: subscriptions.source,
+            sourceConfig: subscriptions.sourceConfig,
+            enabled: subscriptions.enabled,
+          })
+          .from(subscriptions)
+          .where(eq(subscriptions.id, subscriptionId));
+
+        return subscription ?? null;
       });
 
-      // 2. Get stored full history state
+      // Subscription not found or deleted
+      if (!subscriptionInfo) {
+        throw new TerminalError(
+          `Subscription ${subscriptionId} not found, skipping check`,
+        );
+      }
+
+      // Subscription disabled
+      if (!subscriptionInfo.enabled) {
+        return {
+          subscriptionId,
+          skipped: true,
+          reason: 'subscription_disabled',
+          trigger: req.trigger,
+        };
+      }
+
+      const { userId, sourceConfig } = subscriptionInfo;
+      const subscriptionName =
+        subscriptionInfo.name || `${subscriptionInfo.source}`;
+
+      // 2. Fetch latest feed from anyfeed API
+      const feed = await ctx.run('fetch-feed', async () => {
+        return fetchFeed(sourceConfig);
+      });
+
+      // 3. Get stored full history state
       const lastState = await ctx.get<StoredState>(STATE_KEY);
       const isFirstCheck = lastState === null;
 
-      // 3. Calculate new items (diff)
+      // 4. Calculate new items (diff)
       let newItems: Array<FeedItemState> = [];
       if (!isFirstCheck) {
         const lastItemIds = new Set(lastState.lastItems.map((item) => item.id));
@@ -85,14 +126,14 @@ export const subscriptionChecker = restate.object({
           }));
       }
 
-      // 4. If there are new items and not first check, send batch notification
+      // 5. If there are new items and not first check, send batch notification
       //    First check: store all items as history, don't send notification
+      //    TelegramNotifier will fetch telegramChatId internally based on userId
       if (newItems.length > 0 && !isFirstCheck) {
         // Send one batch notification (containing all new versions)
         ctx.serviceSendClient(telegramNotifier).sendBatchUpdateNotification({
-          userId: req.userId,
-          telegramChatId: req.telegramChatId,
-          subscriptionName: req.subscriptionName,
+          userId,
+          subscriptionName,
           newItems: newItems.map((item) => ({
             id: item.id,
             title: item.title,
@@ -103,7 +144,7 @@ export const subscriptionChecker = restate.object({
         });
       }
 
-      // 5. Update stored state (full)
+      // 6. Update stored state (full)
       const newState: StoredState = {
         lastFeed: {
           title: feed.title,
@@ -124,7 +165,7 @@ export const subscriptionChecker = restate.object({
       ctx.set<StoredState>(STATE_KEY, newState);
 
       return {
-        subscriptionId: ctx.key,
+        subscriptionId,
         newItemsCount: newItems.length,
         totalItems: feed.items.length,
         isFirstCheck,
