@@ -1,18 +1,16 @@
-import {
-  queryOptions,
-  useMutation,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { queryOptions } from '@tanstack/react-query';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { toast } from 'sonner';
 import type { Subscription, SubscriptionSourceConfig } from '~/db/schema';
 import { auth } from '~auth/server';
 import { db, schema } from '~/db';
 import { fetchFeedPreview } from '~/anyfeed';
-import { subscriptionCheckerClient } from '~/restate/client';
+import {
+  subscriptionCheckerClient,
+  subscriptionCheckerSendClient,
+} from '~/restate/client';
 
 // Re-export type for client use
 export type { Subscription };
@@ -37,6 +35,35 @@ export const getSubscriptions = createServerFn({
 
   return subscriptions;
 });
+
+// Get a single subscription by ID
+export const getSubscriptionById = createServerFn({
+  method: 'GET',
+})
+  .inputValidator(z.object({ id: z.string() }))
+  .handler(async ({ data }) => {
+    const request = getRequest();
+    const session = await auth.api.getSession({ headers: request.headers });
+
+    if (!session) {
+      throw new Error('Unauthorized');
+    }
+
+    const userId = session.user.id;
+
+    const subscription = await db.query.subscriptions.findFirst({
+      where: and(
+        eq(schema.subscriptions.id, data.id),
+        eq(schema.subscriptions.userId, userId),
+      ),
+    });
+
+    if (!subscription) {
+      throw new Error('Subscription not found');
+    }
+
+    return subscription;
+  });
 
 export const subscriptionsQueryOptions = queryOptions({
   queryKey: ['subscriptions'],
@@ -257,7 +284,11 @@ export const deleteSubscription = createServerFn({
       .where(eq(schema.subscriptions.id, data.id));
 
     // Clear the subscription checker state for the deleted subscription
-    await subscriptionCheckerClient(data.id).clear();
+    try {
+      await subscriptionCheckerSendClient(data.id).clear();
+    } catch (err) {
+      console.error('Failed to clear subscription checker state:', err);
+    }
   });
 
 // Toggle subscription enabled/disabled
@@ -299,86 +330,6 @@ export const toggleSubscription = createServerFn({
     return subscription;
   });
 
-// React hooks for mutations
-export function useCreateSubscription() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (params: {
-      name: string | null;
-      source:
-        | 'github-release'
-        | 'github-tag'
-        | 'github-commit'
-        | 'dockerhub-image-tag'
-        | 'ghcr-image-tag'
-        | 'npm-version'
-        | 'cargo-version'
-        | 'advanced';
-      sourceConfig: Record<string, unknown>;
-      ignorePreRelease?: boolean;
-      arch?: string;
-    }) => createSubscription({ data: params }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
-      toast.success('Subscription created successfully');
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || 'Failed to create subscription');
-    },
-  });
-}
-
-export function useUpdateSubscription() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (params: {
-      id: string;
-      name?: string | null;
-      enabled?: boolean;
-    }) => updateSubscription({ data: { ...params, action: 'update' } }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
-      toast.success('Subscription updated successfully');
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || 'Failed to update subscription');
-    },
-  });
-}
-
-export function useDeleteSubscription() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (params: { id: string }) =>
-      deleteSubscription({ data: { id: params.id, action: 'delete' } }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
-      toast.success('Subscription deleted successfully');
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || 'Failed to delete subscription');
-    },
-  });
-}
-
-export function useToggleSubscription() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (params: { id: string }) =>
-      toggleSubscription({ data: params }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
-    },
-    onError: (error: Error) => {
-      toast.error(error.message || 'Failed to toggle subscription');
-    },
-  });
-}
-
 // Preview subscription feed
 export const previewSubscription = createServerFn({
   method: 'POST',
@@ -411,13 +362,3 @@ export const previewSubscription = createServerFn({
 
     return preview;
   });
-
-export function usePreviewSubscription() {
-  return useMutation({
-    mutationFn: (params: { id: string }) =>
-      previewSubscription({ data: params }),
-    onError: (error: Error) => {
-      toast.error(error.message || 'Failed to load preview');
-    },
-  });
-}

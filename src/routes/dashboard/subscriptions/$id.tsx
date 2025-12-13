@@ -1,5 +1,4 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
 import {
   ActionIcon,
   Anchor,
@@ -30,13 +29,13 @@ import {
 } from '@tabler/icons-react';
 import { modals } from '@mantine/modals';
 import dayjs from 'dayjs';
+import { getSubscriptionById } from '../-api/subscriptions';
 import {
-  subscriptionsQueryOptions,
   useDeleteSubscription,
   usePreviewSubscription,
   useToggleSubscription,
   useUpdateSubscription,
-} from '../-api/subscriptions';
+} from './-hooks';
 import {
   getSourceColor,
   getSourceDisplayName,
@@ -48,14 +47,16 @@ import type { JSONFeedItem } from '~/anyfeed';
 
 export const Route = createFileRoute('/dashboard/subscriptions/$id')({
   component: SubscriptionDetailPage,
+  loader: async ({ params }) => {
+    const subscription = await getSubscriptionById({ data: { id: params.id } });
+    return { subscription };
+  },
 });
 
 function SubscriptionDetailPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
-  const { data: subscriptions = [], isLoading } = useQuery(
-    subscriptionsQueryOptions,
-  );
+  const { subscription } = Route.useLoaderData();
   const deleteMutation = useDeleteSubscription();
   const toggleMutation = useToggleSubscription();
   const updateMutation = useUpdateSubscription();
@@ -63,24 +64,36 @@ function SubscriptionDetailPage() {
   const [drawerOpened, { open: openDrawer, close: closeDrawer }] =
     useDisclosure(false);
 
-  const subscription = subscriptions.find(
-    (sub: { id: string }) => sub.id === id,
-  );
-
   const handlePreview = () => {
     openDrawer();
     previewMutation.mutate({ id });
   };
 
-  const handleDelete = async () => {
-    if (confirm('Are you sure you want to delete this subscription?')) {
-      await deleteMutation.mutateAsync({ id });
-      navigate({ to: '/dashboard/subscriptions' });
-    }
+  const handleDelete = () => {
+    modals.openConfirmModal({
+      title: 'Delete Subscription',
+      children: (
+        <Text size="sm">
+          Are you sure you want to delete this subscription? This action cannot
+          be undone.
+        </Text>
+      ),
+      labels: { confirm: 'Delete', cancel: 'Cancel' },
+      confirmProps: { color: 'red' },
+      onConfirm: () => {
+        deleteMutation.mutate(
+          { id },
+          {
+            onSuccess: () => {
+              navigate({ to: '/dashboard/subscriptions' });
+            },
+          },
+        );
+      },
+    });
   };
 
   const handleRename = () => {
-    if (!subscription) return;
     const currentName = getSubscriptionDisplayName(subscription);
     let newName = currentName;
     modals.openConfirmModal({
@@ -105,36 +118,9 @@ function SubscriptionDetailPage() {
     });
   };
 
-  if (isLoading) {
-    return (
-      <Stack gap="lg" align="center" py="xl">
-        <Loader size="lg" />
-        <Text c="dimmed">Loading subscription...</Text>
-      </Stack>
-    );
-  }
-
-  if (!subscription) {
-    return (
-      <Stack gap="lg">
-        <Button
-          component={Link}
-          to="/dashboard/subscriptions"
-          variant="subtle"
-          color="gray"
-          leftSection={<IconArrowLeft size={16} />}
-          size="sm"
-        >
-          Back
-        </Button>
-        <Card withBorder radius="md" p="xl">
-          <Text ta="center" c="dimmed">
-            Subscription not found
-          </Text>
-        </Card>
-      </Stack>
-    );
-  }
+  const handleToggle = () => {
+    toggleMutation.mutate({ id });
+  };
 
   const Icon = getSourceIcon(subscription.source);
   const color = getSourceColor(subscription.source);
@@ -185,9 +171,8 @@ function SubscriptionDetailPage() {
                 label="Enabled"
                 checked={subscription.enabled}
                 onChange={() => {
-                  toggleMutation.mutate({ id: subscription.id });
+                  handleToggle();
                 }}
-                disabled={toggleMutation.isPending}
                 size="md"
               />
             </Group>
@@ -318,7 +303,6 @@ function SubscriptionDetailPage() {
           color="red"
           leftSection={<IconTrash size={16} />}
           onClick={handleDelete}
-          loading={deleteMutation.isPending}
         >
           Delete Subscription
         </Button>

@@ -1,5 +1,4 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
 import {
   ActionIcon,
   Badge,
@@ -7,7 +6,6 @@ import {
   Button,
   Card,
   Group,
-  Loader,
   Menu,
   Paper,
   SegmentedControl,
@@ -29,12 +27,12 @@ import {
 } from '@tabler/icons-react';
 import { useState } from 'react';
 import { modals } from '@mantine/modals';
+import { getSubscriptions } from '../-api/subscriptions';
 import {
-  subscriptionsQueryOptions,
   useDeleteSubscription,
   useToggleSubscription,
   useUpdateSubscription,
-} from '../-api/subscriptions';
+} from './-hooks';
 import {
   getSourceColor,
   getSourceDisplayName,
@@ -46,6 +44,10 @@ import type { Subscription } from '../-api/subscriptions';
 
 export const Route = createFileRoute('/dashboard/subscriptions/')({
   component: SubscriptionsPage,
+  loader: async () => {
+    const subscriptions = await getSubscriptions();
+    return { subscriptions };
+  },
 });
 
 function SubscriptionsPage() {
@@ -53,9 +55,7 @@ function SubscriptionsPage() {
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
 
-  const { data: subscriptions = [], isLoading } = useQuery(
-    subscriptionsQueryOptions,
-  );
+  const { subscriptions } = Route.useLoaderData();
   const deleteMutation = useDeleteSubscription();
   const toggleMutation = useToggleSubscription();
   const updateMutation = useUpdateSubscription();
@@ -80,10 +80,21 @@ function SubscriptionsPage() {
     return true;
   });
 
-  const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this subscription?')) {
-      await deleteMutation.mutateAsync({ id });
-    }
+  const handleDelete = (id: string) => {
+    modals.openConfirmModal({
+      title: 'Delete Subscription',
+      children: (
+        <Text size="sm">
+          Are you sure you want to delete this subscription? This action cannot
+          be undone.
+        </Text>
+      ),
+      labels: { confirm: 'Delete', cancel: 'Cancel' },
+      confirmProps: { color: 'red' },
+      onConfirm: () => {
+        deleteMutation.mutate({ id });
+      },
+    });
   };
 
   const handleRename = (sub: Subscription) => {
@@ -111,14 +122,9 @@ function SubscriptionsPage() {
     });
   };
 
-  if (isLoading) {
-    return (
-      <Stack gap="lg" align="center" py="xl">
-        <Loader size="lg" />
-        <Text c="dimmed">Loading subscriptions...</Text>
-      </Stack>
-    );
-  }
+  const handleToggle = (id: string) => {
+    toggleMutation.mutate({ id });
+  };
 
   return (
     <Stack gap="lg">
@@ -257,9 +263,8 @@ function SubscriptionsPage() {
                       <Switch
                         checked={sub.enabled}
                         onChange={() => {
-                          toggleMutation.mutate({ id: sub.id });
+                          handleToggle(sub.id);
                         }}
-                        disabled={toggleMutation.isPending}
                         size="sm"
                       />
                     </Box>
@@ -302,7 +307,6 @@ function SubscriptionsPage() {
                             e.stopPropagation();
                             handleDelete(sub.id);
                           }}
-                          disabled={deleteMutation.isPending}
                         >
                           Delete
                         </Menu.Item>

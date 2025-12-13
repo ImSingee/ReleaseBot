@@ -26,7 +26,7 @@ import {
   IconRss,
 } from '@tabler/icons-react';
 import { useState } from 'react';
-import { useCreateSubscription } from '../-api/subscriptions';
+import { useCreateSubscription } from './-hooks';
 import classes from './new.module.css';
 
 export const Route = createFileRoute('/dashboard/subscriptions/new')({

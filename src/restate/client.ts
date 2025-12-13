@@ -6,7 +6,7 @@ if (!RESTATE_INGRESS_URL) {
   throw new Error('RESTATE_INGRESS_URL is not set');
 }
 
-const restateClient = clients.connect({ url: RESTATE_INGRESS_URL });
+export const restateClient = clients.connect({ url: RESTATE_INGRESS_URL });
 
 export const greeterClient = restateClient.serviceClient<GreeterService>({
   name: 'Greeter',
@@ -18,6 +18,12 @@ export const greeterClient = restateClient.serviceClient<GreeterService>({
  */
 export const subscriptionCheckerClient = (subscriptionId: string) =>
   restateClient.objectClient<SubscriptionCheckerService>(
+    { name: 'SubscriptionChecker' },
+    subscriptionId,
+  );
+
+export const subscriptionCheckerSendClient = (subscriptionId: string) =>
+  restateClient.objectSendClient<SubscriptionCheckerService>(
     { name: 'SubscriptionChecker' },
     subscriptionId,
   );
