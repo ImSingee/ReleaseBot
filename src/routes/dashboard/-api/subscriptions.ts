@@ -255,6 +255,9 @@ export const deleteSubscription = createServerFn({
     await db
       .delete(schema.subscriptions)
       .where(eq(schema.subscriptions.id, data.id));
+
+    // Clear the subscription checker state for the deleted subscription
+    await subscriptionCheckerClient(data.id).clear();
   });
 
 // Toggle subscription enabled/disabled
