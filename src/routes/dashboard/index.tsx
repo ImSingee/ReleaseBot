@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
 import {
   ActionIcon,
+  Alert,
   Badge,
   Box,
   Button,
@@ -15,6 +16,7 @@ import {
   Title,
 } from '@mantine/core';
 import {
+  IconAlertTriangle,
   IconBell,
   IconBrandDocker,
   IconBrandGithub,
@@ -31,11 +33,18 @@ import { toast } from 'sonner';
 import { AccountExpirationAlert } from './-overview/account-expiration-alert';
 import { Onboarding } from './-overview/onboarding';
 import { getOverviewStats } from './-api/overview';
+import { getUserSettings } from './-api/user-settings';
 import classes from './index.module.css';
 
 export const Route = createFileRoute('/dashboard/')({
   component: DashboardOverview,
-  loader: () => getOverviewStats(),
+  loader: async () => {
+    const [overviewStats, userSettings] = await Promise.all([
+      getOverviewStats(),
+      getUserSettings(),
+    ]);
+    return { ...overviewStats, userSettings };
+  },
 });
 
 const RECENT_SUBSCRIPTIONS: Array<{
@@ -85,6 +94,49 @@ function StatCard({
         <Icon size={24} />
       </ThemeIcon>
     </Group>
+  );
+}
+
+function PausedReasonAlert() {
+  const { userSettings } = Route.useLoaderData();
+
+  // Only show alert when paused with a reason
+  if (
+    userSettings.notificationMode !== 'paused' ||
+    !userSettings.pausedReason
+  ) {
+    return null;
+  }
+
+  return (
+    <Alert
+      variant="light"
+      color="orange"
+      icon={<IconAlertTriangle size={20} />}
+      radius="md"
+      styles={{
+        root: { alignItems: 'center' },
+        icon: { alignSelf: 'center' },
+      }}
+    >
+      <Group justify="space-between" wrap="nowrap" gap="md" align="center">
+        <Text size="sm" c="orange.7">
+          Your notification is paused automatically by system because{' '}
+          {userSettings.pausedReason}
+        </Text>
+        <Button
+          component={Link}
+          to="/dashboard/settings"
+          hash="notifications"
+          variant="filled"
+          color="orange"
+          size="xs"
+          style={{ flexShrink: 0 }}
+        >
+          Resume
+        </Button>
+      </Group>
+    </Alert>
   );
 }
 
@@ -142,6 +194,9 @@ function DashboardOverview() {
           Welcome back! Here&apos;s your subscription summary.
         </Text>
       </Box>
+
+      {/* Paused Reason Alert - shows when notifications are paused due to an error */}
+      <PausedReasonAlert />
 
       {/* Stats Cards */}
       <StatsCards />

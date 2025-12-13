@@ -258,6 +258,8 @@ export const userSettings = pgTable(
       .default('paused'),
     /** Hour in UTC (0-23) for daily scheduled push. Frontend converts to/from user's timezone. Required when notification_mode is 'daily'. */
     scheduledDailyPushTime: integer('scheduled_daily_push_time'),
+    /** Reason for paused status. Set by system when auto-paused due to errors (e.g., Telegram blocked). Cleared when user manually changes notification mode. */
+    pausedReason: text('paused_reason'),
     createdAt,
     updatedAt,
   },

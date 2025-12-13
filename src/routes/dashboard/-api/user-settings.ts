@@ -10,11 +10,13 @@ import { auth } from '~auth/server';
 export const DEFAULT_USER_SETTINGS = {
   notificationMode: 'paused' as NotificationMode,
   scheduledDailyPushTime: null,
+  pausedReason: null,
 } as const;
 
 export interface UserSettingsResponse {
   notificationMode: NotificationMode;
   scheduledDailyPushTime: number | null;
+  pausedReason: string | null;
 }
 
 /**
@@ -42,6 +44,7 @@ export const getUserSettings = createServerFn({
   return {
     notificationMode: userSettings.notificationMode,
     scheduledDailyPushTime: userSettings.scheduledDailyPushTime,
+    pausedReason: userSettings.pausedReason,
   };
 });
 
@@ -88,18 +91,21 @@ export const saveUserNotificationSettings = createServerFn({
     const userId = session.user.id;
 
     // Upsert user settings
+    // Clear pausedReason when user manually changes notification settings
     await db
       .insert(schema.userSettings)
       .values({
         userId,
         notificationMode: data.notificationMode,
         scheduledDailyPushTime: data.scheduledDailyPushTime,
+        pausedReason: null,
       })
       .onConflictDoUpdate({
         target: schema.userSettings.userId,
         set: {
           notificationMode: data.notificationMode,
           scheduledDailyPushTime: data.scheduledDailyPushTime,
+          pausedReason: null,
           updatedAt: new Date(),
         },
       });
@@ -107,5 +113,6 @@ export const saveUserNotificationSettings = createServerFn({
     return {
       notificationMode: data.notificationMode,
       scheduledDailyPushTime: data.scheduledDailyPushTime,
+      pausedReason: null,
     };
   });

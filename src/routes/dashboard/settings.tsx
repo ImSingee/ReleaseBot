@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import { Link, createFileRoute, getRouteApi } from '@tanstack/react-router';
+import {
+  Link,
+  createFileRoute,
+  getRouteApi,
+  useRouter,
+} from '@tanstack/react-router';
 import {
   Avatar,
   Badge,
@@ -39,11 +44,13 @@ import type { NotificationMode } from '~/db/schema';
 
 // React hook for saving user notification settings
 function useSaveUserNotificationSettings() {
+  const router = useRouter();
   return useMutation({
     mutationFn: (params: SaveUserSettingsInput) =>
       saveUserNotificationSettings({ data: params }),
     onSuccess: () => {
       toast.success('Settings saved successfully');
+      router.invalidate();
     },
     onError: (error: Error) => {
       toast.error(error.message || 'Failed to save settings');
@@ -264,7 +271,7 @@ function SettingsPage() {
       </Card>
 
       {/* Notifications Section */}
-      <Card withBorder radius="md" p="lg">
+      <Card withBorder radius="md" p="lg" id="notifications">
         <Stack gap="md">
           <Group gap="xs">
             <ThemeIcon size={24} variant="light" color="violet">
@@ -317,6 +324,28 @@ function SettingsPage() {
                     <Text size="xs" c="dimmed">
                       Temporarily stop receiving all release notifications
                     </Text>
+                    {userSettings.pausedReason && (
+                      <Box
+                        mt="xs"
+                        p="xs"
+                        style={{
+                          backgroundColor: 'var(--mantine-color-orange-light)',
+                          borderRadius: 'var(--mantine-radius-sm)',
+                        }}
+                      >
+                        <Group gap="xs" wrap="nowrap">
+                          <IconAlertTriangle
+                            size={14}
+                            color="var(--mantine-color-orange-6)"
+                            style={{ flexShrink: 0 }}
+                          />
+                          <Text size="xs" c="orange.7">
+                            Your notification is paused automatically by system
+                            because {userSettings.pausedReason}
+                          </Text>
+                        </Group>
+                      </Box>
+                    )}
                   </Box>
                 </Group>
               </Card>
