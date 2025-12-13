@@ -3,7 +3,11 @@ import { TerminalError } from '@restatedev/restate-sdk';
 import { and, eq, sql } from 'drizzle-orm';
 
 import { db } from '~/db';
-import { notificationChannels, notificationStats } from '~/db/schema';
+import {
+  notificationChannels,
+  notificationStats,
+  userSettings,
+} from '~/db/schema';
 
 // Telegram API permanent error codes (should not retry)
 const TELEGRAM_PERMANENT_ERROR_CODES = [
@@ -19,6 +23,18 @@ const TELEGRAM_PERMANENT_ERROR_DESCRIPTIONS = [
   'group chat was deactivated',
   'PEER_ID_INVALID',
 ];
+
+// Error description to user-friendly pause reason mapping
+const PAUSE_REASON_MAP: Record<string, string> = {
+  'bot was blocked by the user': 'you blocked the bot',
+  'user is deactivated': 'your Telegram account is deactivated',
+  'chat not found': 'the chat was not found',
+  'group chat was deactivated': 'the group chat was deactivated',
+  peer_id_invalid: 'the chat ID is invalid',
+};
+
+// Default pause reason when no specific match is found
+const DEFAULT_PAUSE_REASON = 'Telegram notification failed permanently';
 
 // Max length for content_text in notification
 const MAX_CONTENT_LENGTH = 200;
@@ -86,15 +102,41 @@ export const telegramNotifier = restate.service({
         req.newItems,
       );
 
-      // 3. Send Telegram message (with permanent error detection)
-      await ctx.run('send-telegram', async () => {
-        await sendTelegramMessageWithErrorHandling(
-          Number(telegramChatId),
-          message,
-        );
+      // 3. Send Telegram message (with permanent error detection and auto-pause)
+      const sendResult = await ctx.run('send-telegram', async () => {
+        try {
+          await sendTelegramMessageWithErrorHandling(
+            Number(telegramChatId),
+            message,
+          );
+          return { success: true, error: null };
+        } catch (error) {
+          if (error instanceof TerminalError) {
+            // Permanent error: return error info for later handling
+            return { success: false, error: error.message };
+          }
+          // Temporary error: re-throw for Restate to retry
+          throw error;
+        }
       });
 
-      // 4. Update notification stats (notificationStats table)
+      // 4. If permanent error, auto-pause user notification
+      if (!sendResult.success && sendResult.error) {
+        await ctx.run('auto-pause-notification', async () => {
+          await autoPauseUserNotification(req.userId, sendResult.error);
+        });
+
+        return {
+          sent: false,
+          userId: req.userId,
+          itemCount: req.newItems.length,
+          reason: 'telegram_permanent_error',
+          error: sendResult.error,
+          autoPaused: true,
+        };
+      }
+
+      // 5. Update notification stats (notificationStats table)
       //    Note: one batch notification counts as 1, not by item count
       await ctx.run('update-stats', async () => {
         const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
@@ -120,23 +162,6 @@ export const telegramNotifier = restate.service({
         userId: req.userId,
         itemCount: req.newItems.length,
       };
-    },
-
-    /**
-     * Send generic message (no stats recording, for system notifications etc.)
-     */
-    sendMessage: async (
-      ctx: restate.Context,
-      req: { telegramChatId: string; message: string },
-    ) => {
-      await ctx.run('send-telegram', async () => {
-        await sendTelegramMessageWithErrorHandling(
-          Number(req.telegramChatId),
-          req.message,
-        );
-      });
-
-      return { sent: true };
     },
   },
 });
@@ -269,4 +294,46 @@ function truncateContent(text: string, maxLength: number): string {
   }
 
   return cleaned.slice(0, maxLength - 3) + '...';
+}
+
+/**
+ * Extract user-friendly pause reason from Telegram error description
+ */
+function getPauseReasonFromError(errorDescription: string): string {
+  const lowerDesc = errorDescription.toLowerCase();
+
+  for (const [key, reason] of Object.entries(PAUSE_REASON_MAP)) {
+    if (lowerDesc.includes(key.toLowerCase())) {
+      return reason;
+    }
+  }
+
+  return DEFAULT_PAUSE_REASON;
+}
+
+/**
+ * Auto-pause user notification when a permanent error is detected
+ */
+async function autoPauseUserNotification(
+  userId: string,
+  errorDescription: string,
+): Promise<void> {
+  const pauseReason = getPauseReasonFromError(errorDescription);
+
+  await db
+    .insert(userSettings)
+    .values({
+      userId,
+      notificationMode: 'paused',
+      scheduledDailyPushTime: null,
+      pausedReason: pauseReason,
+    })
+    .onConflictDoUpdate({
+      target: userSettings.userId,
+      set: {
+        notificationMode: 'paused',
+        pausedReason: pauseReason,
+        updatedAt: new Date(),
+      },
+    });
 }
