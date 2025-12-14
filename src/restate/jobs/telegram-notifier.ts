@@ -37,7 +37,7 @@ const PAUSE_REASON_MAP: Record<string, string> = {
 const DEFAULT_PAUSE_REASON = 'Telegram notification failed permanently';
 
 // Max length for content_text in notification
-const MAX_CONTENT_LENGTH = 200;
+const MAX_CONTENT_LENGTH = 400;
 
 export type NewItemInfo = {
   id: string;
@@ -259,11 +259,11 @@ function formatBatchNotificationMessage(
       lines.push(`  📅 ${dateStr}`);
     }
 
-    // Content (truncated)
+    // Content (truncated, in code block)
     if (item.content_text) {
       const content = truncateContent(item.content_text, MAX_CONTENT_LENGTH);
       if (content) {
-        lines.push(`  ${escapeHtml(content)}`);
+        lines.push(`<pre>${escapeHtml(content)}</pre>`);
       }
     }
   }

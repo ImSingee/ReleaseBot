@@ -97,8 +97,6 @@ export const subscriptionChecker = restate.object({
       }
 
       const { userId, sourceConfig } = subscriptionInfo;
-      const subscriptionName =
-        subscriptionInfo.name || `${subscriptionInfo.source}`;
 
       // 2. Fetch latest feed from anyfeed API
       // Handle errors based on whether they are retryable:
@@ -118,6 +116,10 @@ export const subscriptionChecker = restate.object({
           throw error;
         }
       });
+
+      // Use subscription name, fallback to feed title (display name), then source type
+      const subscriptionName =
+        subscriptionInfo.name || feed.title || subscriptionInfo.source;
 
       // 3. Get stored full history state
       const lastState = await ctx.get<StoredState>(STATE_KEY);
