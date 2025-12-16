@@ -39,6 +39,9 @@ const DEFAULT_PAUSE_REASON = 'Telegram notification failed permanently';
 // Max length for content_text in notification
 const MAX_CONTENT_LENGTH = 400;
 
+// Telegram API message length limit
+const TELEGRAM_MAX_MESSAGE_LENGTH = 4096;
+
 export type NewItemInfo = {
   id: string;
   title?: string;
@@ -96,44 +99,53 @@ export const telegramNotifier = restate.service({
         };
       }
 
-      // 2. Format batch message
-      const message = formatBatchNotificationMessage(
+      // 2. Format and split messages if needed (Telegram limit: 4096 chars)
+      const messages = formatMessagesForTelegram(
         req.subscriptionName,
         req.newItems,
       );
 
-      // 3. Send Telegram message (with permanent error detection and auto-pause)
-      const sendResult = await ctx.run('send-telegram', async () => {
-        try {
-          await sendTelegramMessageWithErrorHandling(
-            Number(telegramChatId),
-            message,
-          );
-          return { success: true, error: null };
-        } catch (error) {
-          if (error instanceof TerminalError) {
-            // Permanent error: return error info for later handling
-            return { success: false, error: error.message };
-          }
-          // Temporary error: re-throw for Restate to retry
-          throw error;
+      // 3. Send Telegram messages (with permanent error detection and auto-pause)
+      // Send each message in sequence; stop on first permanent error
+      for (let i = 0; i < messages.length; i++) {
+        const message = messages[i];
+        const sendResult = await ctx.run(
+          `send-telegram-${i + 1}-of-${messages.length}`,
+          async () => {
+            try {
+              await sendTelegramMessageWithErrorHandling(
+                Number(telegramChatId),
+                message,
+              );
+              return { success: true, error: null };
+            } catch (error) {
+              if (error instanceof TerminalError) {
+                // Permanent error: return error info for later handling
+                return { success: false, error: error.message };
+              }
+              // Temporary error: re-throw for Restate to retry
+              throw error;
+            }
+          },
+        );
+
+        // 4. If permanent error, auto-pause user notification and stop sending
+        if (!sendResult.success && sendResult.error) {
+          await ctx.run('auto-pause-notification', async () => {
+            await autoPauseUserNotification(req.userId, sendResult.error);
+          });
+
+          return {
+            sent: false,
+            userId: req.userId,
+            itemCount: req.newItems.length,
+            reason: 'telegram_permanent_error',
+            error: sendResult.error,
+            autoPaused: true,
+            messagesSent: i,
+            totalMessages: messages.length,
+          };
         }
-      });
-
-      // 4. If permanent error, auto-pause user notification
-      if (!sendResult.success && sendResult.error) {
-        await ctx.run('auto-pause-notification', async () => {
-          await autoPauseUserNotification(req.userId, sendResult.error);
-        });
-
-        return {
-          sent: false,
-          userId: req.userId,
-          itemCount: req.newItems.length,
-          reason: 'telegram_permanent_error',
-          error: sendResult.error,
-          autoPaused: true,
-        };
       }
 
       // 5. Update notification stats (notificationStats table)
@@ -161,6 +173,7 @@ export const telegramNotifier = restate.service({
         sent: true,
         userId: req.userId,
         itemCount: req.newItems.length,
+        messageCount: messages.length,
       };
     },
   },
@@ -190,7 +203,7 @@ async function sendTelegramMessageWithErrorHandling(
       body: JSON.stringify({
         chat_id: chatId,
         text,
-        parse_mode: 'HTML',
+        parse_mode: 'MarkdownV2',
         disable_web_page_preview: true,
       }),
     },
@@ -231,9 +244,11 @@ function formatBatchNotificationMessage(
   items: Array<NewItemInfo>,
 ): string {
   const lines: Array<string> = [
-    `🔔 <b>${escapeHtml(subscriptionName)}</b>`,
+    `🔔 *${escapeMarkdownV2(subscriptionName)}*`,
     '',
-    items.length === 1 ? '有新版本发布：' : `有 ${items.length} 个新版本发布：`,
+    items.length === 1
+      ? escapeMarkdownV2('New release:')
+      : escapeMarkdownV2(`${items.length} new releases:`),
   ];
 
   // List each new version
@@ -241,29 +256,31 @@ function formatBatchNotificationMessage(
     lines.push('');
 
     // Title (bold)
-    const title = item.title ? escapeHtml(item.title) : item.id;
+    const title = item.title
+      ? escapeMarkdownV2(item.title)
+      : escapeMarkdownV2(item.id);
     if (item.url) {
-      lines.push(`<b>• <a href="${item.url}">${title}</a></b>`);
+      lines.push(`*• [${title}](${escapeMarkdownV2Url(item.url)})*`);
     } else {
-      lines.push(`<b>• ${title}</b>`);
+      lines.push(`*• ${title}*`);
     }
 
     // Date
     if (item.date_published) {
       const date = new Date(item.date_published);
-      const dateStr = date.toLocaleDateString('zh-CN', {
+      const dateStr = date.toLocaleDateString('en-US', {
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
       });
-      lines.push(`  📅 ${dateStr}`);
+      lines.push(`  📅 ${escapeMarkdownV2(dateStr)}`);
     }
 
     // Content (truncated, in code block)
     if (item.content_text) {
       const content = truncateContent(item.content_text, MAX_CONTENT_LENGTH);
       if (content) {
-        lines.push(`<pre>${escapeHtml(content)}</pre>`);
+        lines.push(`\`\`\`\n${escapeMarkdownV2CodeBlock(content)}\n\`\`\``);
       }
     }
   }
@@ -272,14 +289,164 @@ function formatBatchNotificationMessage(
 }
 
 /**
- * Escape HTML special characters
+ * Format a single item for the notification message
  */
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+function formatSingleItem(item: NewItemInfo): string {
+  const lines: Array<string> = [];
+
+  // Title (bold)
+  const title = item.title
+    ? escapeMarkdownV2(item.title)
+    : escapeMarkdownV2(item.id);
+  if (item.url) {
+    lines.push(`*• [${title}](${escapeMarkdownV2Url(item.url)})*`);
+  } else {
+    lines.push(`*• ${title}*`);
+  }
+
+  // Date
+  if (item.date_published) {
+    const date = new Date(item.date_published);
+    const dateStr = date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    lines.push(`  📅 ${escapeMarkdownV2(dateStr)}`);
+  }
+
+  // Content (truncated, in code block)
+  if (item.content_text) {
+    const content = truncateContent(item.content_text, MAX_CONTENT_LENGTH);
+    if (content) {
+      lines.push(`\`\`\`\n${escapeMarkdownV2CodeBlock(content)}\n\`\`\``);
+    }
+  }
+
+  return lines.join('\n');
+}
+
+/**
+ * Format the header part of the notification message
+ */
+function formatMessageHeader(
+  subscriptionName: string,
+  itemCount: number,
+  partIndex?: number,
+  totalParts?: number,
+): string {
+  const lines: Array<string> = [`🔔 *${escapeMarkdownV2(subscriptionName)}*`];
+
+  if (partIndex !== undefined && totalParts !== undefined && totalParts > 1) {
+    lines.push(escapeMarkdownV2(`(${partIndex}/${totalParts})`));
+  }
+
+  lines.push('');
+  lines.push(
+    itemCount === 1
+      ? escapeMarkdownV2('New release:')
+      : escapeMarkdownV2(`${itemCount} new releases:`),
+  );
+
+  return lines.join('\n');
+}
+
+/**
+ * Split items into multiple messages if the total length exceeds Telegram's limit
+ * Each message will have its own header with the subscription name
+ */
+function formatMessagesForTelegram(
+  subscriptionName: string,
+  items: Array<NewItemInfo>,
+): Array<string> {
+  // If there's only one item, no need to split
+  if (items.length === 1) {
+    return [formatBatchNotificationMessage(subscriptionName, items)];
+  }
+
+  // Pre-format all items
+  const formattedItems = items.map((item) => formatSingleItem(item));
+
+  // Try to fit all items in one message first
+  const singleMessage = formatBatchNotificationMessage(subscriptionName, items);
+  if (singleMessage.length <= TELEGRAM_MAX_MESSAGE_LENGTH) {
+    return [singleMessage];
+  }
+
+  // Need to split: group items into chunks that fit within the limit
+  const itemChunks: Array<Array<NewItemInfo>> = [];
+  let currentItems: Array<{ item: NewItemInfo; formatted: string }> = [];
+  let currentLength = 0;
+
+  // Estimate header length (will be recalculated for each message)
+  const baseHeaderLength =
+    formatMessageHeader(subscriptionName, items.length, 1, 99).length + 10; // +10 for safety margin
+
+  for (let i = 0; i < items.length; i++) {
+    const itemText = formattedItems[i];
+    const itemLength = itemText.length + 2; // +2 for the blank line before each item
+
+    // Check if adding this item would exceed the limit
+    if (
+      currentItems.length > 0 &&
+      currentLength + itemLength + baseHeaderLength >
+        TELEGRAM_MAX_MESSAGE_LENGTH
+    ) {
+      // Save current chunk and start a new one
+      itemChunks.push(currentItems.map((x) => x.item));
+      currentItems = [];
+      currentLength = 0;
+    }
+
+    currentItems.push({ item: items[i], formatted: itemText });
+    currentLength += itemLength;
+  }
+
+  // Don't forget the last chunk
+  if (currentItems.length > 0) {
+    itemChunks.push(currentItems.map((x) => x.item));
+  }
+
+  // Now format each chunk with proper headers
+  const totalParts = itemChunks.length;
+  return itemChunks.map((chunkItems, index) => {
+    const header = formatMessageHeader(
+      subscriptionName,
+      chunkItems.length,
+      index + 1,
+      totalParts,
+    );
+
+    const itemsText = chunkItems
+      .map((item) => '\n' + formatSingleItem(item))
+      .join('\n');
+
+    return header + itemsText;
+  });
+}
+
+/**
+ * Escape MarkdownV2 special characters for normal text
+ * Characters that need escaping: _ * [ ] ( ) ~ ` > # + - = | { } . !
+ */
+function escapeMarkdownV2(text: string): string {
+  return text.replace(/[_*[\]()~`>#+\-=|{}.!\\]/g, '\\$&');
+}
+
+/**
+ * Escape characters inside pre and code entities
+ * According to Telegram MarkdownV2 rules: all ` and \ must be escaped
+ */
+function escapeMarkdownV2CodeBlock(text: string): string {
+  return text.replace(/[`\\]/g, '\\$&');
+}
+
+/**
+ * Escape characters inside inline link URL (the (...) part)
+ * According to Telegram MarkdownV2 rules: all ) and \ must be escaped
+ */
+function escapeMarkdownV2Url(url: string): string {
+  return url.replace(/[)\\]/g, '\\$&');
 }
 
 /**
