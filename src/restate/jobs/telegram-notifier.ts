@@ -243,49 +243,11 @@ function formatBatchNotificationMessage(
   subscriptionName: string,
   items: Array<NewItemInfo>,
 ): string {
-  const lines: Array<string> = [
-    `🔔 *${escapeMarkdownV2(subscriptionName)}*`,
-    '',
-    items.length === 1
-      ? escapeMarkdownV2('New release:')
-      : escapeMarkdownV2(`${items.length} new releases:`),
-  ];
-
-  // List each new version
-  for (const item of items) {
-    lines.push('');
-
-    // Title (bold)
-    const title = item.title
-      ? escapeMarkdownV2(item.title)
-      : escapeMarkdownV2(item.id);
-    if (item.url) {
-      lines.push(`*• [${title}](${escapeMarkdownV2Url(item.url)})*`);
-    } else {
-      lines.push(`*• ${title}*`);
-    }
-
-    // Date
-    if (item.date_published) {
-      const date = new Date(item.date_published);
-      const dateStr = date.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      });
-      lines.push(`  📅 ${escapeMarkdownV2(dateStr)}`);
-    }
-
-    // Content (truncated, in code block)
-    if (item.content_text) {
-      const content = truncateContent(item.content_text, MAX_CONTENT_LENGTH);
-      if (content) {
-        lines.push(`\`\`\`\n${escapeMarkdownV2CodeBlock(content)}\n\`\`\``);
-      }
-    }
-  }
-
-  return lines.join('\n');
+  const header = formatMessageHeader(subscriptionName, items.length);
+  const itemsText = items
+    .map((item) => '\n' + formatSingleItem(item))
+    .join('\n');
+  return header + itemsText;
 }
 
 /**
@@ -294,17 +256,19 @@ function formatBatchNotificationMessage(
 function formatSingleItem(item: NewItemInfo): string {
   const lines: Array<string> = [];
 
-  // Title (bold)
+  // Title (bold) with date/time on the same line
   const title = item.title
     ? escapeMarkdownV2(item.title)
     : escapeMarkdownV2(item.id);
+
+  let titleLine: string;
   if (item.url) {
-    lines.push(`*• [${title}](${escapeMarkdownV2Url(item.url)})*`);
+    titleLine = `*• [${title}](${escapeMarkdownV2Url(item.url)})*`;
   } else {
-    lines.push(`*• ${title}*`);
+    titleLine = `*• ${title}*`;
   }
 
-  // Date
+  // Append date/time to the same line if available
   if (item.date_published) {
     const date = new Date(item.date_published);
     const dateStr = date.toLocaleDateString('en-US', {
@@ -312,8 +276,15 @@ function formatSingleItem(item: NewItemInfo): string {
       month: '2-digit',
       day: '2-digit',
     });
-    lines.push(`  📅 ${escapeMarkdownV2(dateStr)}`);
+    const timeStr = date.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    titleLine += ` 📅 ${escapeMarkdownV2(dateStr)} ${escapeMarkdownV2(timeStr)}`;
   }
+
+  lines.push(titleLine);
 
   // Content (truncated, in code block)
   if (item.content_text) {
@@ -451,10 +422,19 @@ function escapeMarkdownV2Url(url: string): string {
 
 /**
  * Truncate content to max length, adding ellipsis if needed
+ * Preserves newlines but normalizes other whitespace
  */
 function truncateContent(text: string, maxLength: number): string {
-  // Clean up whitespace
-  const cleaned = text.replace(/\s+/g, ' ').trim();
+  // Normalize whitespace while preserving newlines:
+  // 1. Replace multiple spaces/tabs (not newlines) with single space
+  // 2. Trim leading/trailing whitespace from each line
+  // 3. Remove excessive blank lines (more than 2 consecutive newlines -> 2)
+  const cleaned = text
+    .split('\n')
+    .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 
   if (cleaned.length <= maxLength) {
     return cleaned;
