@@ -406,7 +406,8 @@ function PreviewContent({
                 </Text>
               )}
               {item.content_text && (
-                <Box
+                <ScrollArea.Autosize
+                  mah="calc(1.5em * 10 + 16px)"
                   mt={8}
                   p="xs"
                   style={{
@@ -422,11 +423,10 @@ function PreviewContent({
                       fontFamily: 'var(--mantine-font-family-monospace)',
                       lineHeight: 1.5,
                     }}
-                    lineClamp={10}
                   >
                     {item.content_text}
                   </Text>
-                </Box>
+                </ScrollArea.Autosize>
               )}
               {item.url && (
                 <Anchor
