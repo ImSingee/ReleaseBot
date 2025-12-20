@@ -3,6 +3,10 @@ import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
+import {
+  PreviewSubscriptionInputSchema,
+  buildSubscriptionSourceConfig,
+} from '../subscriptions/-preview';
 import type { Subscription, SubscriptionSourceConfig } from '~/db/schema';
 import { auth } from '~auth/server';
 import { db, schema } from '~/db';
@@ -82,8 +86,6 @@ const CreateSubscriptionSchema = z.object({
     'advanced',
   ]),
   sourceConfig: z.record(z.string(), z.unknown()),
-  ignorePreRelease: z.boolean().optional(),
-  arch: z.string().optional(),
 });
 
 // Create a new subscription
@@ -101,84 +103,11 @@ export const createSubscription = createServerFn({
 
     const userId = session.user.id;
 
-    // Build sourceConfig based on source type
-    let sourceConfig: SubscriptionSourceConfig;
-
-    switch (data.source) {
-      case 'github-release':
-        sourceConfig = {
-          type: 'github-release',
-          params: {
-            owner: data.sourceConfig.owner as string,
-            repo: data.sourceConfig.repo as string,
-            ignorePreRelease: data.ignorePreRelease,
-          },
-        };
-        break;
-      case 'github-tag':
-        sourceConfig = {
-          type: 'github-tag',
-          params: {
-            owner: data.sourceConfig.owner as string,
-            repo: data.sourceConfig.repo as string,
-          },
-        };
-        break;
-      case 'github-commit':
-        sourceConfig = {
-          type: 'github-commit',
-          params: {
-            owner: data.sourceConfig.owner as string,
-            repo: data.sourceConfig.repo as string,
-          },
-        };
-        break;
-      case 'dockerhub-image-tag':
-        sourceConfig = {
-          type: 'dockerhub-image-tag',
-          params: {
-            owner: data.sourceConfig.owner as string,
-            image: data.sourceConfig.image as string,
-            arch: data.arch,
-          },
-        };
-        break;
-      case 'ghcr-image-tag':
-        sourceConfig = {
-          type: 'ghcr-image-tag',
-          params: {
-            owner: data.sourceConfig.owner as string,
-            image: data.sourceConfig.image as string,
-            arch: data.arch,
-          },
-        };
-        break;
-      case 'npm-version':
-        sourceConfig = {
-          type: 'npm-version',
-          params: {
-            org: (data.sourceConfig.org as string) || undefined,
-            package: data.sourceConfig.package as string,
-          },
-        };
-        break;
-      case 'cargo-version':
-        sourceConfig = {
-          type: 'cargo-version',
-          params: {
-            crate: data.sourceConfig.crate as string,
-          },
-        };
-        break;
-      case 'advanced':
-        sourceConfig = {
-          type: 'advanced',
-          body: data.sourceConfig.body as Record<string, unknown>,
-        };
-        break;
-      default:
-        throw new Error(`Unsupported source type: ${data.source}`);
-    }
+    const sourceConfig: SubscriptionSourceConfig =
+      buildSubscriptionSourceConfig({
+        source: data.source,
+        sourceConfig: data.sourceConfig,
+      });
 
     const [subscription] = await db
       .insert(schema.subscriptions)
@@ -357,5 +286,23 @@ export const previewSubscription = createServerFn({
     // Fetch feed preview using anyfeed
     const preview = await fetchFeedPreview(subscription.sourceConfig);
 
+    return preview;
+  });
+
+// Preview subscription feed (by config; used by "new" page)
+export const previewSubscriptionByConfig = createServerFn({
+  method: 'POST',
+})
+  .inputValidator(PreviewSubscriptionInputSchema)
+  .handler(async ({ data }) => {
+    const request = getRequest();
+    const session = await auth.api.getSession({ headers: request.headers });
+
+    if (!session) {
+      throw new Error('Unauthorized');
+    }
+
+    const sourceConfig = buildSubscriptionSourceConfig(data);
+    const preview = await fetchFeedPreview(sourceConfig);
     return preview;
   });

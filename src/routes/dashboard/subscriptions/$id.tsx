@@ -7,16 +7,12 @@ import {
   Button,
   Card,
   Code,
-  Drawer,
   Group,
-  Loader,
-  ScrollArea,
   Stack,
   Switch,
   Text,
   TextInput,
   ThemeIcon,
-  Timeline,
   Title,
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
@@ -24,11 +20,9 @@ import {
   IconArrowLeft,
   IconEye,
   IconPencil,
-  IconTag,
   IconTrash,
 } from '@tabler/icons-react';
 import { modals } from '@mantine/modals';
-import dayjs from 'dayjs';
 import { getSubscriptionById } from '../-api/subscriptions';
 import {
   useDeleteSubscription,
@@ -43,7 +37,7 @@ import {
   getSourceUrl,
   getSubscriptionDisplayName,
 } from './-utils';
-import type { JSONFeedItem } from '~/anyfeed';
+import { PreviewVersionsDrawer } from './-components/PreviewVersionsDrawer';
 
 export const Route = createFileRoute('/dashboard/subscriptions/$id')({
   component: SubscriptionDetailPage,
@@ -309,140 +303,13 @@ function SubscriptionDetailPage() {
       </Group>
 
       {/* Preview Drawer */}
-      <Drawer
+      <PreviewVersionsDrawer
         opened={drawerOpened}
         onClose={closeDrawer}
-        title="Version Preview"
-        position="right"
-        size="lg"
-        padding="md"
-      >
-        <PreviewContent
-          isLoading={previewMutation.isPending}
-          data={previewMutation.data}
-          error={previewMutation.error}
-        />
-      </Drawer>
+        isLoading={previewMutation.isPending}
+        data={previewMutation.data}
+        error={previewMutation.error}
+      />
     </Stack>
-  );
-}
-
-function PreviewContent({
-  isLoading,
-  data,
-  error,
-}: {
-  isLoading: boolean;
-  data?: { title: string; description?: string; items: Array<JSONFeedItem> };
-  error?: Error | null;
-}) {
-  if (isLoading) {
-    return (
-      <Stack align="center" py="xl">
-        <Loader size="lg" />
-        <Text c="dimmed">Loading version information...</Text>
-      </Stack>
-    );
-  }
-
-  if (error) {
-    return (
-      <Stack align="center" py="xl">
-        <Text c="red" fw={500}>
-          Failed to load preview
-        </Text>
-        <Text c="dimmed" size="sm">
-          {error.message}
-        </Text>
-      </Stack>
-    );
-  }
-
-  if (!data || data.items.length === 0) {
-    return (
-      <Stack align="center" py="xl">
-        <Text c="dimmed">No versions found</Text>
-      </Stack>
-    );
-  }
-
-  return (
-    <ScrollArea h="calc(100vh - 120px)">
-      <Stack gap="md">
-        {data.title && (
-          <Box>
-            <Title order={4}>{data.title}</Title>
-            {data.description && (
-              <Text size="sm" c="dimmed" mt={4}>
-                {data.description}
-              </Text>
-            )}
-          </Box>
-        )}
-        <Timeline active={-1} bulletSize={24} lineWidth={2}>
-          {data.items.map((item, index) => (
-            <Timeline.Item
-              key={item.id || index}
-              bullet={<IconTag size={12} />}
-              title={
-                <Group gap="xs">
-                  <Text fw={500}>{item.title || item.id}</Text>
-                  {index === 0 && (
-                    <Badge size="xs" color="green">
-                      Latest
-                    </Badge>
-                  )}
-                </Group>
-              }
-            >
-              {item.date_published && (
-                <Text size="xs" c="dimmed" mt={4}>
-                  {dayjs(item.date_published).format('YYYY-MM-DD HH:mm')}
-                </Text>
-              )}
-              {item.summary && (
-                <Text size="sm" mt={4} c="dimmed" lineClamp={3}>
-                  {item.summary}
-                </Text>
-              )}
-              {item.content_text && (
-                <ScrollArea.Autosize
-                  mah="calc(1.5em * 10 + 16px)"
-                  mt={8}
-                  p="xs"
-                  style={{
-                    backgroundColor: 'var(--mantine-color-gray-light)',
-                    borderRadius: 'var(--mantine-radius-sm)',
-                    border: '1px solid var(--mantine-color-default-border)',
-                  }}
-                >
-                  <Text
-                    size="xs"
-                    style={{
-                      whiteSpace: 'pre-wrap',
-                      fontFamily: 'var(--mantine-font-family-monospace)',
-                      lineHeight: 1.5,
-                    }}
-                  >
-                    {item.content_text}
-                  </Text>
-                </ScrollArea.Autosize>
-              )}
-              {item.url && (
-                <Anchor
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  size="xs"
-                  mt={4}
-                >
-                  View details →
-                </Anchor>
-              )}
-            </Timeline.Item>
-          ))}
-        </Timeline>
-      </Stack>
-    </ScrollArea>
   );
 }

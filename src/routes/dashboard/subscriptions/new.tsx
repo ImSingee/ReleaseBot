@@ -16,6 +16,7 @@ import {
   UnstyledButton,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
+import { useDisclosure } from '@mantine/hooks';
 import {
   IconArrowLeft,
   IconBrandDocker,
@@ -23,12 +24,17 @@ import {
   IconBrandNpm,
   IconCheck,
   IconCode,
+  IconEye,
   IconPackage,
   IconRss,
   IconSparkles,
 } from '@tabler/icons-react';
 import { useState } from 'react';
-import { useCreateSubscription } from './-hooks';
+import {
+  useCreateSubscription,
+  usePreviewSubscriptionByConfig,
+} from './-hooks';
+import { PreviewVersionsDrawer } from './-components/PreviewVersionsDrawer';
 import classes from './new.module.css';
 
 export const Route = createFileRoute('/dashboard/subscriptions/new')({
@@ -216,6 +222,9 @@ function NewSubscriptionPage() {
   const navigate = useNavigate();
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const createMutation = useCreateSubscription();
+  const previewMutation = usePreviewSubscriptionByConfig();
+  const [previewOpened, { open: openPreview, close: closePreview }] =
+    useDisclosure(false);
 
   const form = useForm({
     initialValues: {
@@ -295,53 +304,74 @@ function NewSubscriptionPage() {
 
   const selectedSource = SOURCE_TYPES.find((t) => t.value === selectedType);
 
+  const buildSubscriptionPayload = (values: typeof form.values) => {
+    if (!selectedType) return null;
+
+    // Build sourceConfig based on source type
+    const sourceConfig: Record<string, unknown> = {};
+
+    switch (selectedType) {
+      case 'github-release':
+      case 'github-tag':
+      case 'github-commit':
+        sourceConfig.owner = values.owner.trim();
+        sourceConfig.repo = values.repo.trim();
+        if (selectedType === 'github-release' && values.ignorePreRelease) {
+          sourceConfig.ignorePreRelease = true;
+        }
+        break;
+      case 'dockerhub-image-tag':
+      case 'ghcr-image-tag':
+        sourceConfig.owner = values.owner.trim();
+        sourceConfig.image = values.image.trim();
+        if (values.arch) {
+          sourceConfig.arch = values.arch;
+        }
+        break;
+      case 'npm-version':
+        if (values.org.trim()) {
+          sourceConfig.org = values.org.trim();
+        }
+        sourceConfig.package = values.package.trim();
+        break;
+      case 'cargo-version':
+        sourceConfig.crate = values.crate.trim();
+        break;
+      case 'advanced':
+        sourceConfig.body = JSON.parse(values.jsonConfig);
+        break;
+    }
+
+    return {
+      source: selectedType as any,
+      sourceConfig,
+    };
+  };
+
+  const handlePreview = () => {
+    if (!selectedType) return;
+
+    const validation = form.validate();
+    if (validation.hasErrors) return;
+
+    const payload = buildSubscriptionPayload(form.values);
+    if (!payload) return;
+
+    previewMutation.reset();
+    openPreview();
+    previewMutation.mutate(payload);
+  };
+
   const handleSubmit = async (values: typeof form.values) => {
     if (!selectedType) return;
 
     try {
-      // Build sourceConfig based on source type
-      const sourceConfig: Record<string, unknown> = {};
-
-      switch (selectedType) {
-        case 'github-release':
-        case 'github-tag':
-        case 'github-commit':
-          sourceConfig.owner = values.owner.trim();
-          sourceConfig.repo = values.repo.trim();
-          break;
-        case 'dockerhub-image-tag':
-        case 'ghcr-image-tag':
-          sourceConfig.owner = values.owner.trim();
-          sourceConfig.image = values.image.trim();
-          break;
-        case 'npm-version':
-          if (values.org.trim()) {
-            sourceConfig.org = values.org.trim();
-          }
-          sourceConfig.package = values.package.trim();
-          break;
-        case 'cargo-version':
-          sourceConfig.crate = values.crate.trim();
-          break;
-        case 'advanced':
-          // Parse the JSON and use it directly as the body
-          sourceConfig.body = JSON.parse(values.jsonConfig);
-          break;
-      }
+      const payload = buildSubscriptionPayload(values);
+      if (!payload) return;
 
       await createMutation.mutateAsync({
         name: values.name.trim() || null,
-        source: selectedType as any,
-        sourceConfig,
-        ignorePreRelease:
-          selectedType === 'github-release'
-            ? values.ignorePreRelease
-            : undefined,
-        arch:
-          selectedType === 'dockerhub-image-tag' ||
-          selectedType === 'ghcr-image-tag'
-            ? values.arch || undefined
-            : undefined,
+        ...payload,
       });
 
       navigate({ to: '/dashboard/subscriptions' });
@@ -602,27 +632,47 @@ function NewSubscriptionPage() {
                 />
               )}
 
-              <Group justify="flex-end" mt="md">
+              <Group justify="space-between" mt="md">
                 <Button
-                  variant="default"
-                  component={Link}
-                  to="/dashboard/subscriptions"
+                  type="button"
+                  variant="light"
+                  color="blue"
+                  leftSection={<IconEye size={16} />}
+                  onClick={handlePreview}
+                  loading={previewMutation.isPending}
                 >
-                  Cancel
+                  Preview Versions
                 </Button>
-                <Button
-                  type="submit"
-                  variant="gradient"
-                  gradient={{ from: 'violet', to: 'indigo' }}
-                  loading={createMutation.isPending}
-                >
-                  Create Subscription
-                </Button>
+                <Group>
+                  <Button
+                    variant="default"
+                    component={Link}
+                    to="/dashboard/subscriptions"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="gradient"
+                    gradient={{ from: 'violet', to: 'indigo' }}
+                    loading={createMutation.isPending}
+                  >
+                    Create Subscription
+                  </Button>
+                </Group>
               </Group>
             </Stack>
           </form>
         </Card>
       )}
+
+      <PreviewVersionsDrawer
+        opened={previewOpened}
+        onClose={closePreview}
+        isLoading={previewMutation.isPending}
+        data={previewMutation.data}
+        error={previewMutation.error}
+      />
     </Stack>
   );
 }

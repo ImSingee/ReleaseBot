@@ -5,9 +5,11 @@ import {
   createSubscription,
   deleteSubscription,
   previewSubscription,
+  previewSubscriptionByConfig,
   toggleSubscription,
   updateSubscription,
 } from '../-api/subscriptions';
+import type { PreviewSubscriptionInput } from './-preview';
 
 export function useCreateSubscription() {
   const router = useRouter();
@@ -25,8 +27,6 @@ export function useCreateSubscription() {
         | 'cargo-version'
         | 'advanced';
       sourceConfig: Record<string, unknown>;
-      ignorePreRelease?: boolean;
-      arch?: string;
     }) => createSubscription({ data: params }),
     onSuccess: async () => {
       await router.invalidate();
@@ -92,6 +92,16 @@ export function usePreviewSubscription() {
   return useMutation({
     mutationFn: (params: { id: string }) =>
       previewSubscription({ data: params }),
+    onError: (error: Error) => {
+      toast.error(error.message || 'Failed to load preview');
+    },
+  });
+}
+
+export function usePreviewSubscriptionByConfig() {
+  return useMutation({
+    mutationFn: (params: PreviewSubscriptionInput) =>
+      previewSubscriptionByConfig({ data: params }),
     onError: (error: Error) => {
       toast.error(error.message || 'Failed to load preview');
     },
