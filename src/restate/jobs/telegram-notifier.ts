@@ -306,12 +306,13 @@ function formatMessageHeader(
   partIndex?: number,
   totalParts?: number,
 ): string {
-  const lines: Array<string> = [`🔔 *${escapeMarkdownV2(subscriptionName)}*`];
+  let header = `🔔 *${escapeMarkdownV2(subscriptionName)}*`;
 
   if (partIndex !== undefined && totalParts !== undefined && totalParts > 1) {
-    lines.push(escapeMarkdownV2(`(${partIndex}/${totalParts})`));
+    header += ` ${escapeMarkdownV2(`(${partIndex}/${totalParts})`)}`;
   }
 
+  const lines: Array<string> = [header];
   lines.push('');
   lines.push(
     itemCount === 1
