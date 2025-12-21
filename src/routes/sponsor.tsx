@@ -46,9 +46,8 @@ const BENEFITS = [
   },
   {
     icon: IconCheck,
-    title: 'Refund Guarantee',
-    description:
-      'You can enjoy these rights for life. However, if the service shuts down within one year, you can request a full refund of your sponsorship',
+    title: 'Lifetime Access',
+    description: 'One-time payment, enjoy these benefits for life',
   },
 ];
 
