@@ -8,8 +8,6 @@ import {
   Container,
   Grid,
   Group,
-  List,
-  Paper,
   SimpleGrid,
   Stack,
   Text,
@@ -18,7 +16,6 @@ import {
   rem,
 } from '@mantine/core';
 import {
-  IconBell,
   IconBrandDocker,
   IconBrandGithub,
   IconBrandNpm,
@@ -276,40 +273,6 @@ function LandingPage() {
               ))}
             </Grid>
           </Stack>
-        </Container>
-      </Box>
-
-      {/* Notice Section */}
-      <Box className={classes.noticeSection}>
-        <Container size="md" py={rem(60)}>
-          <Paper p="xl" radius="md" withBorder className={classes.noticePaper}>
-            <Stack gap="md">
-              <Group gap="sm">
-                <IconBell size={24} className={classes.noticeIcon} />
-                <Title order={3}>Before You Start</Title>
-              </Group>
-              <List spacing="sm" size="sm">
-                <List.Item>
-                  <Text>
-                    <strong>No SLA Guarantee</strong> — This is a personal
-                    project. If I break something... well, it breaks 😅
-                  </Text>
-                </List.Item>
-                <List.Item>
-                  <Text>
-                    <strong>Data Latency</strong> — We aim for under 1 hour
-                    delay, but no promises
-                  </Text>
-                </List.Item>
-                <List.Item>
-                  <Text>
-                    <strong>Not Open Source</strong> — This project is built on
-                    my another proprietary project
-                  </Text>
-                </List.Item>
-              </List>
-            </Stack>
-          </Paper>
         </Container>
       </Box>
 
