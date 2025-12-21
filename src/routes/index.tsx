@@ -243,6 +243,9 @@ function LandingPage() {
                 Features
               </Text>
               <Title order={2}>More Than Just RSS Forwarding</Title>
+              <Badge variant="light" color="yellow" mt="xs">
+                Coming Soon
+              </Badge>
               <Text c="dimmed" mt="sm" maw={500} mx="auto">
                 Smart processing to deliver only valuable notifications
               </Text>
