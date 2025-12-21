@@ -47,7 +47,7 @@ const BENEFITS = [
   {
     icon: IconCheck,
     title: 'Lifetime Access',
-    description: 'One-time payment, enjoy these benefits for life',
+    description: 'One-time sponsor, enjoy these benefits for life',
   },
 ];
 
@@ -70,10 +70,10 @@ function SponsorPage() {
           {/* Header */}
           <Stack gap={8} align="center" className={classes.header}>
             <Title className={classes.title}>
-              Support <span className={classes.titleGradient}>ReleaseBot</span>
+              Sponsor <span className={classes.titleGradient}>ReleaseBot</span>
             </Title>
             <Text className={classes.subtitle}>
-              Unlock premium features with a one-time sponsorship
+              Help us keep ReleaseBot free and running
             </Text>
           </Stack>
 
@@ -88,8 +88,12 @@ function SponsorPage() {
                   <span className={classes.price}>30</span>
                   <span className={classes.period}>+</span>
                 </div>
-                <Text className={classes.priceLabel}>One-time payment</Text>
+                <Text className={classes.priceLabel}>One-time sponsorship</Text>
               </div>
+
+              <Text size="sm" c="dimmed" ta="center" mb="md">
+                As a thank you, sponsors enjoy these perks:
+              </Text>
 
               <div className={classes.benefitsGrid}>
                 {BENEFITS.map((benefit, index) => (
