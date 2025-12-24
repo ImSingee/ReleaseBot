@@ -16,7 +16,6 @@ import {
   NavLink,
   ScrollArea,
   Text,
-  ThemeIcon,
   Tooltip,
   useMantineColorScheme,
 } from '@mantine/core';
@@ -28,7 +27,6 @@ import {
   IconLogout,
   IconMoon,
   IconPlus,
-  IconRocket,
   IconSettings,
   IconSun,
   IconUser,
@@ -83,14 +81,13 @@ export function DashboardLayout() {
             />
             <Link to="/dashboard" className={classes.logoLink}>
               <Group gap="xs">
-                <ThemeIcon
-                  size={32}
-                  radius="md"
-                  variant="gradient"
-                  gradient={{ from: 'violet', to: 'indigo' }}
-                >
-                  <IconRocket size={18} />
-                </ThemeIcon>
+                <img
+                  src="/logo.png"
+                  alt="ReleaseBot"
+                  width={32}
+                  height={32}
+                  style={{ borderRadius: 8 }}
+                />
                 <Text fw={700} size="lg" visibleFrom="xs">
                   ReleaseBot
                 </Text>
