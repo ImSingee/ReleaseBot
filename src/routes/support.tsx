@@ -75,12 +75,12 @@ function SupportPage() {
               </Text>
             </Group>
             <Anchor
-              href="mailto:releasebot@singee.me"
+              href="mailto:releasebot@auv.tools"
               size="lg"
               fw={600}
               className={classes.emailLink}
             >
-              releasebot@singee.me
+              releasebot@auv.tools
             </Anchor>
           </Stack>
 

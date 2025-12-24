@@ -147,10 +147,10 @@ function SponsorPage() {
             <Text className={classes.noticeText}>
               Email{' '}
               <Anchor
-                href="mailto:releasebot@singee.me"
+                href="mailto:releasebot@auv.tools"
                 className={classes.emailLink}
               >
-                releasebot@singee.me
+                releasebot@auv.tools
               </Anchor>{' '}
               with your GitHub username.
               <br />
