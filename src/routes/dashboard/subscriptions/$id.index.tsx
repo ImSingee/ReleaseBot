@@ -11,7 +11,6 @@ import {
   Stack,
   Switch,
   Text,
-  TextInput,
   ThemeIcon,
   Title,
 } from '@mantine/core';
@@ -28,7 +27,6 @@ import {
   useDeleteSubscription,
   usePreviewSubscription,
   useToggleSubscription,
-  useUpdateSubscription,
 } from './-hooks';
 import {
   getSourceColor,
@@ -39,7 +37,7 @@ import {
 } from './-utils';
 import { PreviewVersionsDrawer } from './-components/PreviewVersionsDrawer';
 
-export const Route = createFileRoute('/dashboard/subscriptions/$id')({
+export const Route = createFileRoute('/dashboard/subscriptions/$id/')({
   component: SubscriptionDetailPage,
   loader: async ({ params }) => {
     const subscription = await getSubscriptionById({ data: { id: params.id } });
@@ -53,7 +51,6 @@ function SubscriptionDetailPage() {
   const { subscription } = Route.useLoaderData();
   const deleteMutation = useDeleteSubscription();
   const toggleMutation = useToggleSubscription();
-  const updateMutation = useUpdateSubscription();
   const previewMutation = usePreviewSubscription();
   const [drawerOpened, { open: openDrawer, close: closeDrawer }] =
     useDisclosure(false);
@@ -83,31 +80,6 @@ function SubscriptionDetailPage() {
             },
           },
         );
-      },
-    });
-  };
-
-  const handleRename = () => {
-    const currentName = getSubscriptionDisplayName(subscription);
-    let newName = currentName;
-    modals.openConfirmModal({
-      title: 'Rename Subscription',
-      children: (
-        <TextInput
-          label="Display Name"
-          defaultValue={currentName}
-          onChange={(e) => {
-            newName = e.currentTarget.value;
-          }}
-          data-autofocus
-        />
-      ),
-      labels: { confirm: 'Save', cancel: 'Cancel' },
-      onConfirm: () => {
-        updateMutation.mutate({
-          id: subscription.id,
-          name: newName.trim() || null,
-        });
       },
     });
   };
@@ -185,10 +157,11 @@ function SubscriptionDetailPage() {
             </Text>
             <Text size="sm">{displayName}</Text>
             <ActionIcon
+              component={Link}
+              to={`/dashboard/subscriptions/${id}/edit`}
               variant="subtle"
               size="sm"
-              onClick={handleRename}
-              title="Rename"
+              title="Edit"
             >
               <IconPencil size={14} />
             </ActionIcon>
@@ -291,6 +264,15 @@ function SubscriptionDetailPage() {
           onClick={handlePreview}
         >
           Preview Versions
+        </Button>
+        <Button
+          component={Link}
+          to={`/dashboard/subscriptions/${id}/edit`}
+          variant="light"
+          color="violet"
+          leftSection={<IconPencil size={16} />}
+        >
+          Edit
         </Button>
         <Button
           variant="light"

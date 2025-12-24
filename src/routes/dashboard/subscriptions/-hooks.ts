@@ -46,6 +46,16 @@ export function useUpdateSubscription() {
       id: string;
       name?: string | null;
       enabled?: boolean;
+      source?:
+        | 'github-release'
+        | 'github-tag'
+        | 'github-commit'
+        | 'dockerhub-image-tag'
+        | 'ghcr-image-tag'
+        | 'npm-version'
+        | 'cargo-version'
+        | 'advanced';
+      sourceConfig?: Record<string, unknown>;
     }) => updateSubscription({ data: { ...params, action: 'update' } }),
     onSuccess: async () => {
       await router.invalidate();

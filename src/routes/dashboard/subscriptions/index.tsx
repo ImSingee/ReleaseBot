@@ -28,11 +28,7 @@ import {
 import { useState } from 'react';
 import { modals } from '@mantine/modals';
 import { getSubscriptions } from '../-api/subscriptions';
-import {
-  useDeleteSubscription,
-  useToggleSubscription,
-  useUpdateSubscription,
-} from './-hooks';
+import { useDeleteSubscription, useToggleSubscription } from './-hooks';
 import {
   getSourceColor,
   getSourceDisplayName,
@@ -58,7 +54,6 @@ function SubscriptionsPage() {
   const { subscriptions } = Route.useLoaderData();
   const deleteMutation = useDeleteSubscription();
   const toggleMutation = useToggleSubscription();
-  const updateMutation = useUpdateSubscription();
 
   const filteredSubscriptions = subscriptions.filter((sub: Subscription) => {
     if (filter !== 'all') {
@@ -93,31 +88,6 @@ function SubscriptionsPage() {
       confirmProps: { color: 'red' },
       onConfirm: () => {
         deleteMutation.mutate({ id });
-      },
-    });
-  };
-
-  const handleRename = (sub: Subscription) => {
-    const currentName = getSubscriptionDisplayName(sub);
-    let newName = currentName;
-    modals.openConfirmModal({
-      title: 'Rename Subscription',
-      children: (
-        <TextInput
-          label="Display Name"
-          defaultValue={currentName}
-          onChange={(e) => {
-            newName = e.currentTarget.value;
-          }}
-          data-autofocus
-        />
-      ),
-      labels: { confirm: 'Save', cancel: 'Cancel' },
-      onConfirm: () => {
-        updateMutation.mutate({
-          id: sub.id,
-          name: newName.trim() || null,
-        });
       },
     });
   };
@@ -294,10 +264,13 @@ function SubscriptionsPage() {
                           leftSection={<IconPencil size={14} />}
                           onClick={(e) => {
                             e.stopPropagation();
-                            handleRename(sub);
+                            navigate({
+                              to: '/dashboard/subscriptions/$id/edit',
+                              params: { id: sub.id },
+                            });
                           }}
                         >
-                          Rename
+                          Edit
                         </Menu.Item>
                         <Menu.Divider />
                         <Menu.Item

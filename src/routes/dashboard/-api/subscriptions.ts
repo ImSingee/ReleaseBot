@@ -135,6 +135,19 @@ const UpdateSubscriptionSchema = z.object({
   id: z.string(),
   name: z.string().optional().nullable(),
   enabled: z.boolean().optional(),
+  source: z
+    .enum([
+      'github-release',
+      'github-tag',
+      'github-commit',
+      'dockerhub-image-tag',
+      'ghcr-image-tag',
+      'npm-version',
+      'cargo-version',
+      'advanced',
+    ])
+    .optional(),
+  sourceConfig: z.record(z.string(), z.unknown()).optional(),
   action: z.literal('update'),
 });
 
@@ -165,15 +178,53 @@ export const updateSubscription = createServerFn({
       throw new Error('Subscription not found');
     }
 
+    // Check if source or sourceConfig changed
+    const sourceChanged =
+      data.source !== undefined && data.source !== existing.source;
+    const sourceConfigChanged =
+      data.sourceConfig !== undefined &&
+      JSON.stringify(
+        buildSubscriptionSourceConfig({
+          source: data.source || existing.source,
+          sourceConfig: data.sourceConfig,
+        }),
+      ) !== JSON.stringify(existing.sourceConfig);
+    const enabledChanged =
+      data.enabled !== undefined && data.enabled !== existing.enabled;
+
+    // Build new sourceConfig if source or sourceConfig changed
+    let newSourceConfig = existing.sourceConfig;
+    if (data.source !== undefined || data.sourceConfig !== undefined) {
+      newSourceConfig = buildSubscriptionSourceConfig({
+        source: data.source || existing.source,
+        sourceConfig: data.sourceConfig || {},
+      });
+    }
+
     const [subscription] = await db
       .update(schema.subscriptions)
       .set({
         name: data.name !== undefined ? data.name : existing.name,
         enabled: data.enabled !== undefined ? data.enabled : existing.enabled,
+        source: data.source !== undefined ? data.source : existing.source,
+        sourceConfig: newSourceConfig,
         updatedAt: new Date(),
       })
       .where(eq(schema.subscriptions.id, data.id))
       .returning();
+
+    // Trigger silent check when source, sourceConfig, or enabled changed
+    // This ensures version tracking is updated without sending notifications
+    if (sourceChanged || sourceConfigChanged || enabledChanged) {
+      try {
+        await subscriptionCheckerSendClient(data.id).checkAndNotify({
+          trigger: 'update',
+          silent: true,
+        });
+      } catch (err) {
+        console.error('Failed to trigger silent check on update:', err);
+      }
+    }
 
     return subscription;
   });
