@@ -71,3 +71,22 @@
   font-weight: 500;
   font-size: var(--mantine-font-size-sm);
 }
+
+/* Advanced Warning Alert Styles */
+.advancedWarning {
+  border: 1px solid var(--mantine-color-yellow-4);
+  border-radius: var(--mantine-radius-md);
+  background: linear-gradient(
+    135deg,
+    var(--mantine-color-yellow-0) 0%,
+    var(--mantine-color-orange-0) 100%
+  );
+}
+
+.advancedWarning [data-mantine-color-scheme='dark'] & {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 212, 59, 0.1) 0%,
+    rgba(255, 146, 43, 0.1) 100%
+  );
+}

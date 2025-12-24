@@ -1,5 +1,6 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import {
+  Alert,
   Badge,
   Box,
   Button,
@@ -18,6 +19,7 @@ import {
 import { useForm } from '@mantine/form';
 import { useDisclosure } from '@mantine/hooks';
 import {
+  IconAlertTriangle,
   IconArrowLeft,
   IconBrandDocker,
   IconBrandGithub,
@@ -477,6 +479,19 @@ function NewSubscriptionPage() {
                   {selectedSource.description}
                 </Text>
               </Box>
+
+              {/* Warning for Advanced source type */}
+              {selectedType === 'advanced' && (
+                <Alert
+                  variant="light"
+                  color="yellow"
+                  title="The documentation for this feature has not been written yet.
+                  Please do not use this feature unless you know what you are
+                  doing (e.g., support asked you to use it)."
+                  icon={<IconAlertTriangle size={18} />}
+                  className={classes.advancedWarning}
+                />
+              )}
 
               {/* Quick Fill - for source types with quickFill config */}
               {selectedSource.quickFill && (
