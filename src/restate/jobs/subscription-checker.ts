@@ -39,7 +39,7 @@ export type StoredState = {
 /**
  * Trigger source for the check request
  */
-export type CheckTrigger = 'init' | 'cron';
+export type CheckTrigger = 'init' | 'cron' | 'update';
 
 /**
  * Request to check and notify for a subscription
@@ -49,6 +49,8 @@ export type CheckTrigger = 'init' | 'cron';
 export type CheckRequest = {
   /** Source of the trigger (init = subscription creation, cron = scheduled check) */
   trigger?: CheckTrigger;
+  /** Silent mode: update state without sending notifications (used when re-activating a subscription) */
+  silent?: boolean;
 };
 
 export const subscriptionChecker = restate.object({
@@ -144,8 +146,9 @@ export const subscriptionChecker = restate.object({
 
       // 5. If there are new items and not first check, send batch notification
       //    First check: store all items as history, don't send notification
+      //    Silent mode: update state without sending notifications (used when re-activating)
       //    TelegramNotifier will fetch telegramChatId internally based on userId
-      if (newItems.length > 0 && !isFirstCheck) {
+      if (newItems.length > 0 && !isFirstCheck && !req.silent) {
         // Send one batch notification (containing all new versions)
         ctx.serviceSendClient(telegramNotifier).sendBatchUpdateNotification({
           userId,
@@ -185,7 +188,8 @@ export const subscriptionChecker = restate.object({
         newItemsCount: newItems.length,
         totalItems: feed.items.length,
         isFirstCheck,
-        notificationSent: newItems.length > 0 && !isFirstCheck,
+        notificationSent: newItems.length > 0 && !isFirstCheck && !req.silent,
+        silent: req.silent,
         trigger: req.trigger,
       };
     },

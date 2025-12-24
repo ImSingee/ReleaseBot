@@ -253,6 +253,19 @@ export const toggleSubscription = createServerFn({
       .where(eq(schema.subscriptions.id, data.id))
       .returning();
 
+    // When re-activating a subscription, trigger a silent check to update state
+    // without sending notifications for versions released during deactivation
+    if (!existing.enabled) {
+      try {
+        await subscriptionCheckerSendClient(data.id).checkAndNotify({
+          trigger: 'update',
+          silent: true,
+        });
+      } catch (err) {
+        console.error('Failed to trigger silent check on reactivation:', err);
+      }
+    }
+
     return subscription;
   });
 
