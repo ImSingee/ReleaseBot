@@ -1,13 +1,14 @@
 import { queryOptions } from '@tanstack/react-query';
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   PreviewSubscriptionInputSchema,
   buildSubscriptionSourceConfig,
 } from '../subscriptions/-preview';
 import type { Subscription, SubscriptionSourceConfig } from '~/db/schema';
+import { getUserLimitsById } from '~/plan';
 import { auth } from '~auth/server';
 import { db, schema } from '~/db';
 import { fetchFeedPreview } from '~/anyfeed';
@@ -102,6 +103,22 @@ export const createSubscription = createServerFn({
     }
 
     const userId = session.user.id;
+
+    // Check subscription limit
+    const [currentCountResult, userLimits] = await Promise.all([
+      db
+        .select({ count: count() })
+        .from(schema.subscriptions)
+        .where(eq(schema.subscriptions.userId, userId)),
+      getUserLimitsById(userId),
+    ]);
+    const currentCount = currentCountResult[0].count;
+
+    if (currentCount >= userLimits.subscriptionLimit) {
+      throw new Error(
+        `Subscription limit reached. You can have at most ${userLimits.subscriptionLimit} subscriptions.`,
+      );
+    }
 
     const sourceConfig: SubscriptionSourceConfig =
       buildSubscriptionSourceConfig({
