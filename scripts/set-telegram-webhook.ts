@@ -64,12 +64,12 @@ async function main() {
     console.log('No webhook is currently set.\n');
   }
 
-  // Prompt for new webhook URL
-  const webhookUrl = await prompt(
-    'Enter the webhook URL (e.g., https://yourdomain.com/api/telegram/callback): ',
+  // Prompt for domain URL
+  const domainUrl = await prompt(
+    'Enter your domain URL (e.g., https://yourdomain.com): ',
   );
 
-  if (!webhookUrl) {
+  if (!domainUrl) {
     console.log('❌ No URL provided. Exiting.');
     rl.close();
     process.exit(1);
@@ -77,12 +77,15 @@ async function main() {
 
   // Validate URL format
   try {
-    new URL(webhookUrl);
+    new URL(domainUrl);
   } catch {
     console.error('❌ Invalid URL format.');
     rl.close();
     process.exit(1);
   }
+
+  // Build full webhook URL with fixed callback path
+  const webhookUrl = domainUrl.replace(/\/+$/, '') + '/api/telegram/callback';
 
   // Confirm before setting
   const confirm = await prompt(`\nSet webhook to "${webhookUrl}"? (y/N): `);
