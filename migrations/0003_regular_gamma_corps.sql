@@ -1,1 +1,0 @@
-ALTER TABLE "verification_codes" ADD COLUMN "user_id" text;

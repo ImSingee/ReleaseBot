@@ -1,2 +1,0 @@
-ALTER TABLE "subscriptions" DROP CONSTRAINT "subscriptions_source_check";--> statement-breakpoint
-ALTER TABLE "subscriptions" ADD CONSTRAINT "subscriptions_source_check" CHECK (source IN ('github-release', 'github-tag', 'github-commit', 'dockerhub-image-tag', 'ghcr-image-tag', 'npm-version', 'cargo-version', 'advanced'));
