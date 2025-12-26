@@ -37,6 +37,15 @@ export const Route = createRootRouteWithContext<{
         href: appCss,
       },
     ],
+    scripts: [
+      import.meta.env.PROD
+        ? {
+            src: 'https://umami.singee.site/script.js',
+            'data-website-id': '62bef7fa-4f52-412e-81b9-309e786ae420',
+            defer: true,
+          }
+        : undefined,
+    ],
   }),
 
   shellComponent: RootDocument,
