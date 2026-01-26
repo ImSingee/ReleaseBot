@@ -113,20 +113,62 @@ describe('SubscriptionForm quick fill', () => {
       .toHaveValue('nginx');
   });
 
-  test('fills owner and image from GHCR URL', async () => {
+  test('fills owner and image from GHCR docker pull command', async () => {
     const screen = await renderForm();
 
     await screen.getByRole('button', { name: 'GitHub Container' }).click();
 
     const quickFill = screen.getByPlaceholder(
-      'https://github.com/owner/repo/pkgs/container/image',
+      'docker pull ghcr.io/owner/image:tag',
     );
-    await quickFill.fill('https://ghcr.io/vercel/next.js');
+    await quickFill.fill('docker pull ghcr.io/cloudnative-pg/postgresql:15');
+
+    await expect
+      .element(screen.getByLabelText('Owner'))
+      .toHaveValue('cloudnative-pg');
+    await expect
+      .element(screen.getByLabelText('Image Name'))
+      .toHaveValue('postgresql');
+  });
+
+  test.each([
+    ['ghcr.io/owner/image:tag', 'ghcr.io/vercel/next.js:latest'],
+    ['ghcr.io/owner/image', 'ghcr.io/vercel/next.js'],
+    ['https://ghcr.io/owner/image', 'https://ghcr.io/vercel/next.js'],
+  ])('fills owner and image from GHCR URL: %s', async (_label, input) => {
+    const screen = await renderForm();
+
+    await screen.getByRole('button', { name: 'GitHub Container' }).click();
+
+    const quickFill = screen.getByPlaceholder(
+      'docker pull ghcr.io/owner/image:tag',
+    );
+    await quickFill.fill(input);
 
     await expect.element(screen.getByLabelText('Owner')).toHaveValue('vercel');
     await expect
       .element(screen.getByLabelText('Image Name'))
       .toHaveValue('next.js');
+  });
+
+  test('fills owner and image from GitHub Packages URL', async () => {
+    const screen = await renderForm();
+
+    await screen.getByRole('button', { name: 'GitHub Container' }).click();
+
+    const quickFill = screen.getByPlaceholder(
+      'docker pull ghcr.io/owner/image:tag',
+    );
+    await quickFill.fill(
+      'https://github.com/cloudnative-pg/postgres-containers/pkgs/container/postgresql',
+    );
+
+    await expect
+      .element(screen.getByLabelText('Owner'))
+      .toHaveValue('cloudnative-pg');
+    await expect
+      .element(screen.getByLabelText('Image Name'))
+      .toHaveValue('postgresql');
   });
 
   test('fills org and package from npm URL', async () => {

@@ -109,14 +109,25 @@ export const SOURCE_TYPES: Array<SourceType> = [
     description: 'Track image tags from GitHub Container Registry',
     fields: ['owner', 'image', 'arch'],
     quickFill: {
-      description: 'Paste a GHCR URL to auto-fill owner and image',
-      placeholder: 'https://github.com/owner/repo/pkgs/container/image',
+      description:
+        'Paste a GHCR docker pull command or GitHub Packages URL to auto-fill owner and image',
+      placeholder: 'docker pull ghcr.io/owner/image:tag',
       parseUrl: (url) => {
-        let match = url.match(
+        const trimmed = url.trim();
+        if (!trimmed) {
+          return null;
+        }
+
+        const pullMatch = trimmed.match(/^docker\s+pull\s+(.+)$/i);
+        const input = pullMatch ? pullMatch[1].trim() : trimmed;
+
+        let match = input.match(
           /^https?:\/\/github\.com\/([^/]+)\/[^/]+\/pkgs\/container\/([^/]+)/,
         );
         if (!match) {
-          match = url.match(/^https?:\/\/ghcr\.io\/([^/]+)\/([^/]+)/);
+          match = input.match(
+            /^(?:https?:\/\/)?ghcr\.io\/([^/]+)\/([^/@:]+)(?:[@:][^/]+)?$/i,
+          );
         }
         if (match) {
           return { owner: match[1], image: match[2] };
