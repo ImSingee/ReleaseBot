@@ -27,13 +27,12 @@ import { useEffect, useState } from 'react';
 import {
   DEFAULT_FORM_VALUES,
   SOURCE_TYPES,
-  
-  buildSubscriptionPayload
+  buildSubscriptionPayload,
 } from '../-constants';
 import { usePreviewSubscriptionByConfig } from '../-hooks';
 import classes from '../new.module.css';
 import { PreviewVersionsDrawer } from './PreviewVersionsDrawer';
-import type {SubscriptionFormValues} from '../-constants';
+import type { SubscriptionFormValues } from '../-constants';
 import type { Subscription } from '~/db/schema';
 
 export type SubscriptionFormMode = 'create' | 'edit';
