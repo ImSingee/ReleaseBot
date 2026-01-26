@@ -7,6 +7,8 @@ import { tanstackStartCookies } from 'better-auth/tanstack-start';
 // See https://github.com/better-auth/better-auth/issues/6373
 import { db } from '../db';
 
+const disableSignup = process.env.DISABLE_SIGNUP === '1';
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: 'pg',
@@ -15,6 +17,7 @@ export const auth = betterAuth({
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID as string,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+      disableSignUp: disableSignup,
     },
   },
   experimental: { joins: true },
