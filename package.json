@@ -13,6 +13,7 @@
     "build:restate": "esbuild src/restate/app.ts --bundle --minify --sourcemap --platform=node --target=es2020 --format=esm --outfile=dist/restate/app.js",
     "preview": "node .output/server/index.mjs",
     "test": "vitest run",
+    "test:browser": "vitest --config vitest.browser.config.ts --run",
     "lint": "eslint",
     "format": "prettier --write . && eslint --fix && eslint",
     "check:types": "tsc --noEmit",
@@ -72,6 +73,9 @@
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.2",
+    "@vitest/browser": "4.0.18",
+    "@vitest/browser-playwright": "^4.0.18",
+    "@vitest/ui": "^4.0.18",
     "drizzle-kit": "^0.31.8",
     "esbuild": "^0.27.1",
     "eslint": "^9.39.1",
@@ -88,7 +92,8 @@
     "typescript": "^5.9.3",
     "vite": "^7.2.7",
     "vite-tsconfig-paths": "^5.1.4",
-    "vitest": "^4.0.15",
+    "vitest": "^4.0.18",
+    "vitest-browser-react": "^2.0.4",
     "web-vitals": "^5.1.0"
   },
   "pnpm": {
