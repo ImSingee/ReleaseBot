@@ -51,7 +51,7 @@ const renderForm = async () => {
 };
 
 describe('SubscriptionForm quick fill', () => {
-  test('fills owner and repo from GitHub URL', async () => {
+  test('fills owner and repo from GitHub release URL', async () => {
     const screen = await renderForm();
 
     await screen.getByRole('button', { name: 'GitHub Release' }).click();
@@ -63,6 +63,38 @@ describe('SubscriptionForm quick fill', () => {
     await expect
       .element(screen.getByLabelText('Repository'))
       .toHaveValue('next.js');
+  });
+
+  test('fills owner and repo from GitHub tags URL', async () => {
+    const screen = await renderForm();
+
+    await screen.getByRole('button', { name: 'GitHub Tags' }).click();
+
+    const quickFill = screen.getByPlaceholder('https://github.com/owner/repo');
+    await quickFill.fill('https://github.com/mantinedev/mantine');
+
+    await expect
+      .element(screen.getByLabelText('Owner'))
+      .toHaveValue('mantinedev');
+    await expect
+      .element(screen.getByLabelText('Repository'))
+      .toHaveValue('mantine');
+  });
+
+  test('fills owner and repo from GitHub commits URL', async () => {
+    const screen = await renderForm();
+
+    await screen.getByRole('button', { name: 'GitHub Commits' }).click();
+
+    const quickFill = screen.getByPlaceholder('https://github.com/owner/repo');
+    await quickFill.fill('https://github.com/tanstack/router');
+
+    await expect
+      .element(screen.getByLabelText('Owner'))
+      .toHaveValue('tanstack');
+    await expect
+      .element(screen.getByLabelText('Repository'))
+      .toHaveValue('router');
   });
 
   test('fills owner and image from Docker Hub URL', async () => {
@@ -79,5 +111,52 @@ describe('SubscriptionForm quick fill', () => {
     await expect
       .element(screen.getByLabelText('Image Name'))
       .toHaveValue('nginx');
+  });
+
+  test('fills owner and image from GHCR URL', async () => {
+    const screen = await renderForm();
+
+    await screen.getByRole('button', { name: 'GitHub Container' }).click();
+
+    const quickFill = screen.getByPlaceholder(
+      'https://github.com/owner/repo/pkgs/container/image',
+    );
+    await quickFill.fill('https://ghcr.io/vercel/next.js');
+
+    await expect.element(screen.getByLabelText('Owner')).toHaveValue('vercel');
+    await expect
+      .element(screen.getByLabelText('Image Name'))
+      .toHaveValue('next.js');
+  });
+
+  test('fills org and package from npm URL', async () => {
+    const screen = await renderForm();
+
+    await screen.getByRole('button', { name: 'npm Package' }).click();
+
+    const quickFill = screen.getByPlaceholder(
+      'https://www.npmjs.com/package/@org/package',
+    );
+    await quickFill.fill('https://www.npmjs.com/package/@tanstack/router');
+
+    await expect
+      .element(screen.getByLabelText('Organization / Scope (optional)'))
+      .toHaveValue('@tanstack');
+    await expect
+      .element(screen.getByLabelText('Package Name'))
+      .toHaveValue('router');
+  });
+
+  test('fills crate name from crates.io URL', async () => {
+    const screen = await renderForm();
+
+    await screen.getByRole('button', { name: 'Cargo Crate' }).click();
+
+    const quickFill = screen.getByPlaceholder('https://crates.io/crates/serde');
+    await quickFill.fill('https://crates.io/crates/serde');
+
+    await expect
+      .element(screen.getByLabelText('Crate Name'))
+      .toHaveValue('serde');
   });
 });
