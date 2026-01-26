@@ -11,7 +11,7 @@ Source lives in `src/`. Global routing is defined in `src/router.tsx`, with rout
 
 ## Build & Development Commands
 
-Use pnpm for everything. `pnpm dev` starts the Vite dev server on port 3000 with hot reload. `pnpm build` emits the optimized bundle into `.output/`, while `pnpm preview` runs the Nitro server from `.output/` to sanity-check SSR. `pnpm check:types` runs `tsc --noEmit`. `pnpm lint` applies the TanStack + React ESLint rules, and `pnpm format` runs Prettier then auto-fixes lint errors.
+Use pnpm for everything. `pnpm dev` starts the Vite dev server on port 3000 with hot reload. `pnpm build` emits the optimized bundle into `.output/`, while `pnpm preview` runs the Nitro server from `.output/` to sanity-check SSR. `pnpm test` runs Vitest unit tests, and `pnpm test:browser` runs Vitest browser tests via Playwright. `pnpm check:types` runs `tsc --noEmit`. `pnpm lint` applies the TanStack + React ESLint rules, and `pnpm format` runs Prettier then auto-fixes lint errors.
 
 Before declaring any Agent task complete, re-run `pnpm check:types` and `pnpm format` and ensure both commands pass cleanly.
 
@@ -177,3 +177,7 @@ Read `.ai/restate.md` for SDK rules and patterns including:
 ### Context7
 
 If you need to get some other documentations that you don't know exactly, you can use the context7 mcp tool.
+
+### Vitest Browser
+
+Browser tests live alongside code using `*.browser.{test,spec}.{ts,tsx}` and are configured in `vitest.browser.config.ts` with `vitest.browser.setup.ts` for setup. Artifacts from browser runs (for example `test-results/`, `playwright-report/`, and `.vitest/`) should remain untracked.
