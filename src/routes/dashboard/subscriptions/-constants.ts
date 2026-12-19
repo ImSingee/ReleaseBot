@@ -50,7 +50,7 @@ const githubQuickFill: QuickFillConfig = {
 
 /**
  * Source types aligned with anyfeed API module IDs
- * @see https://anyfeed.zeabur.app/_/modules
+ * @see GET /_/modules on the configured Anyfeed server
  */
 export const SOURCE_TYPES: Array<SourceType> = [
   {

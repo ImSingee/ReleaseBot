@@ -1,6 +1,6 @@
 /**
  * Types for anyfeed Dynamic API
- * @see https://anyfeed.zeabur.app/_/dynamic
+ * @see https://github.com/anyfeed-dev/anyfeed/blob/master/docs/index.mdx#request-a-module-by-id
  */
 
 // ===== Request Types =====

@@ -2,18 +2,33 @@
 
 ReleaseBot tracks software releases and sends a daily Telegram digest. Sign in with Google, connect a Telegram account, add subscriptions, and choose a delivery hour. Supported sources include GitHub releases, tags and commits, Docker Hub and GHCR image tags, npm packages and Rust crates.
 
-**Feed previews and scheduled checks require an external Anyfeed Dynamic API.** This repository contains the ReleaseBot client only. The example endpoint is historical. Supply a compatible service before testing subscriptions.
+ReleaseBot uses [Anyfeed](https://github.com/anyfeed-dev/anyfeed) for subscription previews and scheduled checks. [Run your own instance](#run-anyfeed) and point both the web app and the worker at it.
 
 ## What runs where
 
-| Component         | Role                                                                               | Default port             |
-| ----------------- | ---------------------------------------------------------------------------------- | ------------------------ |
-| Web               | TanStack Start dashboard, Google sign-in, Telegram webhook and database migrations | 3000                     |
-| PostgreSQL        | Users, subscriptions, notification settings and delivery state                     | 5432                     |
-| Restate Server    | Durable execution, scheduling and service discovery                                | 8080 ingress, 9070 admin |
-| ReleaseBot worker | Restate handlers for checks and Telegram delivery                                  | 9080                     |
+| Component         | Role                                                                               | Default port                     |
+| ----------------- | ---------------------------------------------------------------------------------- | -------------------------------- |
+| Web               | TanStack Start dashboard, Google sign-in, Telegram webhook and database migrations | 3000                             |
+| PostgreSQL        | Users, subscriptions, notification settings and delivery state                     | 5432                             |
+| Restate Server    | Durable execution, scheduling and service discovery                                | 8080 ingress, 9070 admin         |
+| ReleaseBot worker | Restate handlers for checks and Telegram delivery                                  | 9080                             |
+| Anyfeed           | Fetches upstream releases and returns JSON Feed data                               | 8080 in Docker, 3000 from source |
 
-Only the web app needs a public HTTPS endpoint. Keep PostgreSQL, Restate and the worker on a private network. The worker uses HTTP/2 and accepts unsigned requests by default.
+Only the web app needs a public HTTPS endpoint. Keep PostgreSQL, Restate, Anyfeed and the worker on a private network. The worker uses HTTP/2 and accepts unsigned requests by default.
+
+## Run Anyfeed
+
+When running ReleaseBot on the host, start the [Anyfeed Docker image](https://github.com/anyfeed-dev/anyfeed#run-with-docker) on loopback port 18080. This leaves port 8080 for Restate and 3000 for the web app. The example in `.env.example` uses this mapping. For an all-container deployment, use the [Docker network instructions](#build-and-run-with-docker) instead.
+
+```sh
+docker run -d --name anyfeed -p 127.0.0.1:18080:8080 ghcr.io/anyfeed-dev/anyfeed:latest
+curl -fsS http://127.0.0.1:18080/health
+curl -fsS 'http://127.0.0.1:18080/_/dynamic?format=jsonfeed' \
+  -H 'Content-Type: application/json' \
+  -d '{"source":{"type":"module","id":"npm-version","params":{"package":"is-number"}},"output":{"limit":1}}'
+```
+
+The last command should return one item from npm. It needs no token or Redis. To track GHCR tags, set `GITHUB_TOKEN` on Anyfeed only. See [Anyfeed configuration](https://github.com/anyfeed-dev/anyfeed#runtime-configuration) and [Dynamic API examples](https://github.com/anyfeed-dev/anyfeed/blob/master/docs/index.mdx#request-a-module-by-id).
 
 ## Configure a deployment
 
@@ -37,7 +52,7 @@ Put the generated value in `BETTER_AUTH_SECRET`. Generate another independent va
 | `TELEGRAM_BOT_TOKEN`                       | Token from BotFather for both the web app and worker.                                                                                    |
 | `TELEGRAM_BOT_API_SECRET_TOKEN`            | Webhook secret shared by the setup script and web app. Set it before exposing the callback. An empty value disables header verification. |
 | `RESTATE_INGRESS_URL`                      | Restate ingress reachable from the web app, typically `http://localhost:8080` on the host.                                               |
-| `ANYFEED_URL`                              | API base URL reachable from both processes. The client posts to `/_/dynamic?format=jsonfeed`.                                            |
+| `ANYFEED_URL`                              | Base URL for both processes, without a trailing slash. ReleaseBot appends `/_/dynamic?format=jsonfeed`.                                  |
 
 The following values are **public**. Vite embeds them in the web build. Restart the development server or rebuild the web image after changing them. Never pass a secret as a build argument or give it a `VITE_` prefix.
 
@@ -76,10 +91,18 @@ docker build -t releasebot-web \
 docker build --target worker -t releasebot-worker .
 ```
 
-Use a shared private Docker network, called `releasebot` below. Attach your PostgreSQL and Restate containers to it. Use their network names in the runtime URLs, for example `http://restate:8080`. Inside a container, `localhost` refers to that container.
+Create the shared Docker network once and run Anyfeed without publishing its port. Both ReleaseBot containers use the exported `ANYFEED_URL`, overriding the host address in `.env.local`.
 
 ```sh
-docker run -d --name web --network releasebot --env-file .env.local \
+docker network create releasebot
+docker run -d --name anyfeed --network releasebot ghcr.io/anyfeed-dev/anyfeed:latest
+export ANYFEED_URL=http://anyfeed:8080
+```
+
+Attach your PostgreSQL and Restate containers to the same network before starting ReleaseBot. Use their network names in the runtime URLs, for example `http://restate:8080`. Inside a container, `localhost` refers to that container.
+
+```sh
+docker run -d --name web --network releasebot --env-file .env.local -e ANYFEED_URL \
   -p 127.0.0.1:3000:3000 releasebot-web
 docker run -d --name worker --network releasebot \
   -e DATABASE_URL -e ANYFEED_URL -e TELEGRAM_BOT_TOKEN releasebot-worker
