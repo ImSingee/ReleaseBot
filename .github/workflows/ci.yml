@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main, master]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Test
@@ -40,3 +43,25 @@ jobs:
 
       - name: Build worker
         run: pnpm build:restate
+
+  docker:
+    name: Docker build (linux/${{ matrix.arch }})
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Build the image locally
+        run: docker build --pull -t releasebot:ci .
+
+      - name: Check Node.js, the default command and both entry points
+        run: |
+          test "$(docker image inspect --format '{{json .Config.Cmd}}' releasebot:ci)" = '["node",".output/server/index.mjs"]'
+          docker run --rm --network none releasebot:ci node -e 'require("node:assert/strict").equal(process.versions.node.split(".")[0], "26")'
+          docker run --rm --network none releasebot:ci node --check .output/server/index.mjs
+          docker run --rm --network none releasebot:ci node --check dist/restate/app.js

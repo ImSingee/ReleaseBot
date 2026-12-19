@@ -117,7 +117,7 @@ The worker command reads the three exported variables from your shell. Put an HT
 
 ## Deploy from GitHub on Zeabur
 
-Connect two Zeabur services to the same GitHub repository and branch. Each service builds from source. GitHub Actions runs tests and compiles both applications without publishing a container image.
+Connect two Zeabur services to the same GitHub repository and branch. Each service builds from source. CI tests both applications and builds the Docker image on Linux AMD64 and ARM64. The images stay on the CI runners. GitHub Actions does not publish images or upload image archives.
 
 - **Web** uses the root Dockerfile and its default command. Set the four public `VITE_*` variables listed above on this service before building. Rebuild Web after changing them. Set `PORT` to match the service's HTTP port.
 - **Worker** uses Zeabur's Node.js builder. Set `ZBPACK_IGNORE_DOCKERFILE=true`, `ZBPACK_BUILD_COMMAND=pnpm build:restate` and `ZBPACK_START_COMMAND=node dist/restate/app.js`. Keep port 9080 private. The worker needs `DATABASE_URL`, `ANYFEED_URL` and `TELEGRAM_BOT_TOKEN` at runtime.
