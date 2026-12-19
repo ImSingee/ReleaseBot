@@ -32,7 +32,7 @@ The last command should return one item from npm. It needs no token or Redis. To
 
 ## Configure a deployment
 
-Use Node.js 22.12+ or 24 and the pnpm version pinned in `package.json`. Prepare an empty PostgreSQL database and a Restate Server. The commands below use Restate Server 1.6.0.
+Use the latest Node.js 26.x release and the pnpm version pinned in `package.json`. CI and the Zeabur Node.js builder read `.node-version`. The Dockerfile uses `node:26-slim` for both build and runtime stages. Prepare an empty PostgreSQL database and a Restate Server. The commands below use Restate Server 1.6.0.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -88,7 +88,7 @@ Build one ReleaseBot image and run it in two containers. Export the public varia
 | Restate worker | `node dist/restate/app.js`      | 9080 (private HTTP/2) |
 
 ```sh
-docker build -t releasebot \
+docker build --pull -t releasebot \
   --build-arg VITE_GOOGLE_CLIENT_ID \
   --build-arg VITE_TELEGRAM_BOT_USERNAME \
   --build-arg VITE_UMAMI_SCRIPT_URL \
