@@ -32,7 +32,7 @@ The last command should return one item from npm. It needs no token or Redis. To
 
 ## Configure a deployment
 
-Use Node.js 22.12+ or 24 and the pnpm version pinned in `package.json`. Prepare an empty PostgreSQL database and a Restate Server. The commands below use Restate Server 1.6.0.
+Use the latest Node.js 26.x release and the pnpm version pinned in `package.json`. CI and the Zeabur Node.js builder read `.node-version`. The Dockerfile uses `node:26-slim` for both build and runtime stages. Prepare an empty PostgreSQL database and a Restate Server. The commands below use Restate Server 1.6.0.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -88,7 +88,7 @@ Build one ReleaseBot image and run it in two containers. Export the public varia
 | Restate worker | `node dist/restate/app.js`      | 9080 (private HTTP/2) |
 
 ```sh
-docker build -t releasebot \
+docker build --pull -t releasebot \
   --build-arg VITE_GOOGLE_CLIENT_ID \
   --build-arg VITE_TELEGRAM_BOT_USERNAME \
   --build-arg VITE_UMAMI_SCRIPT_URL \
@@ -115,19 +115,14 @@ docker run -d --name worker --network releasebot \
 
 The worker command reads the three exported variables from your shell. Put an HTTPS reverse proxy in front of the web port for external access.
 
-On Zeabur, deploy the same registry image digest to two services. Keep the default command for Web and override the worker's start command as shown above. Route traffic only to the port listed for each service. Two independent Git builds can produce different digests even at the same commit.
+## Deploy from GitHub on Zeabur
 
-### Download the image from GitHub Actions
+Connect two Zeabur services to the same GitHub repository and branch. Each service builds from source. CI tests both applications and builds the Docker image on Linux AMD64 and ARM64. The images stay on the CI runners. GitHub Actions does not publish images or upload image archives.
 
-The [Docker workflow](.github/workflows/docker.yml) builds one image per architecture (Linux AMD64 and ARM64) and checks both entry points on pull requests to `main` or `master`. Pushes to those branches, `v*` tags and manual runs also save the images as downloadable artifacts for seven days. The workflow does not publish to a registry or deploy to Zeabur.
+- **Web** uses the root Dockerfile and its default command. Set the four public `VITE_*` variables listed above on this service before building. Rebuild Web after changing them. Set `PORT` to match the service's HTTP port.
+- **Worker** uses Zeabur's Node.js builder. Set `ZBPACK_IGNORE_DOCKERFILE=true`, `ZBPACK_BUILD_COMMAND=pnpm build:restate` and `ZBPACK_START_COMMAND=node dist/restate/app.js`. Keep port 9080 private. The worker needs `DATABASE_URL`, `ANYFEED_URL` and `TELEGRAM_BOT_TOKEN` at runtime.
 
-Set the public `VITE_*` values listed above in **Settings → Secrets and variables → Actions → Variables** before starting the build. GitHub Actions does not inherit Zeabur settings. Without a bot username, the downloaded image has no Telegram binding links. Keep runtime secrets out of the build.
-
-Open **Actions → Docker**, select a successful push or manual run, and unzip the artifact for your architecture. For example, on AMD64, load the image once before using both `docker run` commands above.
-
-```sh
-docker load -i releasebot-linux-amd64.tar
-```
+Use the worker's private hostname and port when registering it with Restate. Only the Web service needs a public domain.
 
 ## Register the worker and enable delivery
 

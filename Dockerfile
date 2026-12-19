@@ -1,13 +1,11 @@
 # syntax=docker/dockerfile:1
 
-FROM node:24-slim AS base
-ENV PNPM_HOME=/pnpm
-ENV PATH="${PNPM_HOME}:${PATH}"
+FROM node:26-slim AS base
 WORKDIR /app
-RUN corepack enable
 
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml* ./
+RUN npm install --global --no-audit --no-fund "$(node -p 'require("./package.json").packageManager')"
 RUN pnpm install --frozen-lockfile --ignore-scripts
 
 FROM deps AS source
@@ -24,8 +22,7 @@ RUN NITRO_PRESET=node_server pnpm build
 FROM source AS worker-build
 RUN pnpm build:restate
 
-FROM node:24-slim AS runner
-WORKDIR /app
+FROM base AS runner
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 COPY migrations ./migrations
