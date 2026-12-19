@@ -54,7 +54,7 @@ Put the generated value in `BETTER_AUTH_SECRET`. Generate another independent va
 | `RESTATE_INGRESS_URL`                      | Restate ingress reachable from the web app, typically `http://localhost:8080` on the host.                                               |
 | `ANYFEED_URL`                              | Base URL for both processes, without a trailing slash. ReleaseBot appends `/_/dynamic?format=jsonfeed`.                                  |
 
-The following values are **public**. Vite embeds them in the web build. Restart the development server or rebuild the web image after changing them. Never pass a secret as a build argument or give it a `VITE_` prefix.
+The following values are **public**. Vite embeds them in the web build. Restart the development server or rebuild the ReleaseBot image after changing them. Never pass a secret as a build argument or give it a `VITE_` prefix.
 
 | Public variable                                  | Behavior                                                                                                                                                                 |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -80,15 +80,19 @@ Open [the dashboard](http://localhost:3000/dashboard). Check the migration logs 
 
 ## Build and run with Docker
 
-The default target is the web server. The `worker` target builds a second image. Export the public variables in your shell before building.
+Build one ReleaseBot image and run it in two containers. Export the public variables in your shell before building.
+
+| Service        | Start command                   | Port                  |
+| -------------- | ------------------------------- | --------------------- |
+| Web (default)  | `node .output/server/index.mjs` | 3000                  |
+| Restate worker | `node dist/restate/app.js`      | 9080 (private HTTP/2) |
 
 ```sh
-docker build -t releasebot-web \
+docker build -t releasebot \
   --build-arg VITE_GOOGLE_CLIENT_ID \
   --build-arg VITE_TELEGRAM_BOT_USERNAME \
   --build-arg VITE_UMAMI_SCRIPT_URL \
   --build-arg VITE_UMAMI_WEBSITE_ID .
-docker build --target worker -t releasebot-worker .
 ```
 
 Create the shared Docker network once and run Anyfeed without publishing its port. Both ReleaseBot containers use the exported `ANYFEED_URL`, overriding the host address in `.env.local`.
@@ -103,24 +107,26 @@ Attach your PostgreSQL and Restate containers to the same network before startin
 
 ```sh
 docker run -d --name web --network releasebot --env-file .env.local -e ANYFEED_URL \
-  -p 127.0.0.1:3000:3000 releasebot-web
+  -p 127.0.0.1:3000:3000 releasebot
 docker run -d --name worker --network releasebot \
-  -e DATABASE_URL -e ANYFEED_URL -e TELEGRAM_BOT_TOKEN releasebot-worker
+  -e DATABASE_URL -e ANYFEED_URL -e TELEGRAM_BOT_TOKEN \
+  releasebot node dist/restate/app.js
 ```
 
 The worker command reads the three exported variables from your shell. Put an HTTPS reverse proxy in front of the web port for external access.
 
-### Download images from GitHub Actions
+On Zeabur, deploy the same registry image digest to two services. Keep the default command for Web and override the worker's start command as shown above. Route traffic only to the port listed for each service. Two independent Git builds can produce different digests even at the same commit.
 
-The [Docker workflow](.github/workflows/docker.yml) builds both images for Linux AMD64 and ARM64 and checks each Node.js entry point on pull requests to `main` or `master`. Pushes to those branches, `v*` tags and manual runs also save the images as downloadable artifacts for seven days. The workflow does not publish to a registry or deploy to Zeabur.
+### Download the image from GitHub Actions
 
-Set the public `VITE_*` values listed above in **Settings → Secrets and variables → Actions → Variables** before starting the build. GitHub Actions does not inherit Zeabur settings. Without a bot username, the downloaded web image has no Telegram binding links. Keep runtime secrets out of the build.
+The [Docker workflow](.github/workflows/docker.yml) builds one image per architecture (Linux AMD64 and ARM64) and checks both entry points on pull requests to `main` or `master`. Pushes to those branches, `v*` tags and manual runs also save the images as downloadable artifacts for seven days. The workflow does not publish to a registry or deploy to Zeabur.
 
-Open **Actions → Docker**, select a successful push or manual run, and unzip both artifacts for your architecture. For example, on AMD64, load the images before using the `docker run` commands above.
+Set the public `VITE_*` values listed above in **Settings → Secrets and variables → Actions → Variables** before starting the build. GitHub Actions does not inherit Zeabur settings. Without a bot username, the downloaded image has no Telegram binding links. Keep runtime secrets out of the build.
+
+Open **Actions → Docker**, select a successful push or manual run, and unzip the artifact for your architecture. For example, on AMD64, load the image once before using both `docker run` commands above.
 
 ```sh
-docker load -i releasebot-web-linux-amd64.tar
-docker load -i releasebot-worker-linux-amd64.tar
+docker load -i releasebot-linux-amd64.tar
 ```
 
 ## Register the worker and enable delivery

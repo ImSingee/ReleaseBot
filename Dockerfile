@@ -24,22 +24,16 @@ RUN NITRO_PRESET=node_server pnpm build
 FROM source AS worker-build
 RUN pnpm build:restate
 
-FROM node:24-slim AS worker
-WORKDIR /app
-ENV NODE_ENV=production
-COPY --from=worker-build /app/dist/restate ./dist/restate
-COPY package.json LICENSE ./
-EXPOSE 9080
-CMD ["node", "dist/restate/app.js"]
-
 FROM node:24-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 COPY migrations ./migrations
-COPY LICENSE THIRD_PARTY_NOTICES.md ./
+COPY package.json LICENSE THIRD_PARTY_NOTICES.md ./
 COPY src/ui/shadcn-blue-theme/LICENSE ./src/ui/shadcn-blue-theme/LICENSE
 COPY public/fonts/OFL.txt ./public/fonts/OFL.txt
 COPY --from=build /app/.output ./.output
-EXPOSE 3000
+COPY --from=worker-build /app/dist/restate ./dist/restate
+# Web is the default. Run the worker separately with node dist/restate/app.js.
+EXPOSE 3000 9080
 CMD ["node", ".output/server/index.mjs"]
