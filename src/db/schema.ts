@@ -94,7 +94,7 @@ export const notificationChannelsRelations = relations(
 /** ================== subscriptions ================== */
 /**
  * Source type IDs aligned with anyfeed API module IDs
- * @see https://anyfeed.zeabur.app/_/modules
+ * @see GET /_/modules on the configured Anyfeed server
  */
 export type SubscriptionSourceType =
   | 'github-release'

@@ -1,263 +1,162 @@
-# Fullstack Template
+# ReleaseBot
 
-A modern, production-ready React template with Mantine UI, TanStack Start, and TypeScript. Perfect for building full-stack web applications with server-side rendering, beautiful UI components, and type-safe routing.
+ReleaseBot tracks software releases and sends a daily Telegram digest. Sign in with Google, connect a Telegram account, add subscriptions, and choose a delivery hour. Supported sources include GitHub releases, tags and commits, Docker Hub and GHCR image tags, npm packages and Rust crates.
 
-## ✨ Features
+ReleaseBot uses [Anyfeed](https://github.com/anyfeed-dev/anyfeed) for subscription previews and scheduled checks. [Run your own instance](#run-anyfeed) and point both the web app and the worker at it.
 
-- **🎨 Mantine v8** - A full-featured React components library with 100+ customizable components
-- **🚀 TanStack Start** - Full-stack React framework with SSR and file-based routing
-- **📦 TanStack Router** - Type-safe routing with automatic code splitting
-- **🔄 TanStack Query** - Powerful data fetching and caching
-- **📊 TanStack Table** - Headless table utilities for building powerful tables
-- **⚡ Vite** - Lightning fast build tool with HMR
-- **🔷 TypeScript** - Full type safety and IntelliSense support
-- **🎭 Vitest** - Fast unit testing with React Testing Library
-- **💅 PostCSS** - Advanced CSS processing with Mantine preset
-- **📝 ESLint & Prettier** - Code quality and formatting
-- **🔄 GitHub Actions** - CI/CD pipeline ready
-- **🎯 Path Aliases** - Clean imports with `~` prefix
-- **🌐 SSR Ready** - Server-side rendering with Nitro
-- **🗄️ Drizzle ORM** - TypeScript ORM with postgres-js
-- **🔔 Sonner** - Beautiful toast notifications
-- **📋 Zod v4** - TypeScript-first schema validation
-- **📅 Day.js** - Lightweight date manipulation
-- **🎨 Tabler Icons** - Beautiful SVG icons
-- **🔐 Better Auth** - Comprehensive authentication with email/password, OAuth, and more
+## What runs where
 
-## 🚀 Quick Start
+| Component         | Role                                                                               | Default port                     |
+| ----------------- | ---------------------------------------------------------------------------------- | -------------------------------- |
+| Web               | TanStack Start dashboard, Google sign-in, Telegram webhook and database migrations | 3000                             |
+| PostgreSQL        | Users, subscriptions, notification settings and delivery state                     | 5432                             |
+| Restate Server    | Durable execution, scheduling and service discovery                                | 8080 ingress, 9070 admin         |
+| ReleaseBot worker | Restate handlers for checks and Telegram delivery                                  | 9080                             |
+| Anyfeed           | Fetches upstream releases and returns JSON Feed data                               | 8080 in Docker, 3000 from source |
 
-### Use this template
+Only the web app needs a public HTTPS endpoint. Keep PostgreSQL, Restate, Anyfeed and the worker on a private network. The worker uses HTTP/2 and accepts unsigned requests by default.
 
-Click the "Use this template" button above or use the GitHub CLI:
+## Run Anyfeed
 
-```bash
-gh repo create my-app --template singee-templates/fullstack
+When running ReleaseBot on the host, start the [Anyfeed Docker image](https://github.com/anyfeed-dev/anyfeed#run-with-docker) on loopback port 18080. This leaves port 8080 for Restate and 3000 for the web app. The example in `.env.example` uses this mapping. For an all-container deployment, use the [Docker network instructions](#build-and-run-with-docker) instead.
+
+```sh
+docker run -d --name anyfeed -p 127.0.0.1:18080:8080 ghcr.io/anyfeed-dev/anyfeed:latest
+curl -fsS http://127.0.0.1:18080/health
+curl -fsS 'http://127.0.0.1:18080/_/dynamic?format=jsonfeed' \
+  -H 'Content-Type: application/json' \
+  -d '{"source":{"type":"module","id":"npm-version","params":{"package":"is-number"}},"output":{"limit":1}}'
 ```
 
-Read the docs dir for more information. (You can safely delete this README.md file and docs directory after cloning as they are not needed for your project.)
+The last command should return one item from npm. It needs no token or Redis. To track GHCR tags, set `GITHUB_TOKEN` on Anyfeed only. See [Anyfeed configuration](https://github.com/anyfeed-dev/anyfeed#runtime-configuration) and [Dynamic API examples](https://github.com/anyfeed-dev/anyfeed/blob/master/docs/index.mdx#request-a-module-by-id).
 
-### Prerequisites
+## Configure a deployment
 
-- Node.js >= 22
-- pnpm 10+
+Use Node.js 22.12+ or 24 and the pnpm version pinned in `package.json`. Prepare an empty PostgreSQL database and a Restate Server. The commands below use Restate Server 1.6.0.
 
-### Local Development
-
-1. **Clone and install dependencies:**
-
-```bash
-git clone https://github.com/your-username/your-repo.git
-cd your-repo
-pnpm install
+```sh
+pnpm install --frozen-lockfile
+cp .env.example .env.local
+openssl rand -hex 32
 ```
 
-2. **Start development server:**
+Put the generated value in `BETTER_AUTH_SECRET`. Generate another independent value for `TELEGRAM_BOT_API_SECRET_TOKEN`. Use different secrets for each environment. Keep `.env.local` out of source control.
 
-```bash
+| Server variable                            | How to set it                                                                                                                            |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                             | PostgreSQL connection URL for both processes. The web app applies migrations from `./migrations` on startup.                             |
+| `BETTER_AUTH_URL`                          | Public web origin, for example `http://localhost:3000` in development.                                                                   |
+| `BETTER_AUTH_SECRET`                       | Random signing secret. Rotating it invalidates existing sessions.                                                                        |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth web application credentials. Register the web origin and the redirect URI `<origin>/api/auth/callback/google`.              |
+| `DISABLE_SIGNUP`                           | Set to `1` to disallow new Google sign-ups.                                                                                              |
+| `TELEGRAM_BOT_TOKEN`                       | Token from BotFather for both the web app and worker.                                                                                    |
+| `TELEGRAM_BOT_API_SECRET_TOKEN`            | Webhook secret shared by the setup script and web app. Set it before exposing the callback. An empty value disables header verification. |
+| `RESTATE_INGRESS_URL`                      | Restate ingress reachable from the web app, typically `http://localhost:8080` on the host.                                               |
+| `ANYFEED_URL`                              | Base URL for both processes, without a trailing slash. ReleaseBot appends `/_/dynamic?format=jsonfeed`.                                  |
+
+The following values are **public**. Vite embeds them in the web build. Restart the development server or rebuild the ReleaseBot image after changing them. Never pass a secret as a build argument or give it a `VITE_` prefix.
+
+| Public variable                                  | Behavior                                                                                                                                                                 |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `VITE_GOOGLE_CLIENT_ID`                          | Set to the same public client ID as `GOOGLE_CLIENT_ID` for Google One Tap.                                                                                               |
+| `VITE_TELEGRAM_BOT_USERNAME`                     | Username of the bot matching `TELEGRAM_BOT_TOKEN`, with or without a leading `@`. Both connection screens use it. A missing or invalid value disables the binding links. |
+| `VITE_UMAMI_SCRIPT_URL`, `VITE_UMAMI_WEBSITE_ID` | Optional. Production builds load Umami only when both are supplied. Use a trusted HTTPS script URL and allow its origin in your content security policy.                 |
+
+The sponsor and support pages describe the original service, including its pricing, benefits and contact details. Review them before operating a separate public instance.
+
+## Run locally
+
+Export the server variables in each shell, for example with `direnv allow` after reviewing `.envrc`. Vite also reads public settings from `.env.local`. Run these commands from the project root in separate terminals.
+
+```sh
 pnpm dev
 ```
 
-Visit [http://localhost:3000](http://localhost:3000) to see your app.
-
-## 📁 Project Structure
-
-```
-.
-├── src/
-│   ├── auth/               # Better Auth configuration
-│   │   ├── server.ts       # Server-side auth config
-│   │   └── client.ts       # Client-side auth config
-│   ├── components/         # Shared React components
-│   │   ├── demo/           # Example components (safe to delete)
-│   │   └── system/         # System components (404, etc.)
-│   ├── routes/             # File-based routing
-│   │   ├── api/auth/$.ts   # Auth API route handler
-│   │   ├── __root.tsx      # Root layout
-│   │   ├── index.tsx       # Home page
-│   │   └── 404.tsx         # 404 page
-│   ├── ui/                 # Design system and themes
-│   ├── db/                 # Database schema and client
-│   │   ├── schema.ts       # Main database schema
-│   │   └── auth-schema.ts  # Auth tables (auto-generated by pnpm auth:generate)
-│   ├── nitro/              # Nitro server plugins
-│   ├── router.tsx          # Router configuration
-│   ├── routeTree.gen.ts    # Auto-generated route tree (do not edit manually)
-│   └── styles.css          # Global styles
-├── migrations/             # Drizzle database migrations
-├── scripts/                # Utility scripts (db seed, etc.)
-├── public/                 # Static assets
-├── .ai/                    # AI documentation for development
-├── .github/                # GitHub templates and workflows
-├── Dockerfile              # Docker configuration
-├── AGENTS.md               # AI assistant guidelines
-└── CLAUDE.md               # Symlink to AGENTS.md
+```sh
+pnpm dev:restate
 ```
 
-## 🔐 Environment Configuration
+Open [the dashboard](http://localhost:3000/dashboard). Check the migration logs before starting background checks. For production builds without Docker, run `pnpm build` and `pnpm build:restate`, then start `pnpm preview` and `node dist/restate/app.js` as separate processes with their runtime variables exported.
 
-This template uses environment variables for configuration. Here's how the environment files work:
+## Build and run with Docker
 
-### Files Overview
+Build one ReleaseBot image and run it in two containers. Export the public variables in your shell before building.
 
-| File           | Purpose                                                             | Git tracked |
-| -------------- | ------------------------------------------------------------------- | ----------- |
-| `.env.example` | Template file with all available environment variables              | Yes         |
-| `.env`         | Your local environment variables with actual values                 | No          |
-| `.envrc`       | [direnv](https://direnv.net/) configuration for auto-loading `.env` | Yes         |
+| Service        | Start command                   | Port                  |
+| -------------- | ------------------------------- | --------------------- |
+| Web (default)  | `node .output/server/index.mjs` | 3000                  |
+| Restate worker | `node dist/restate/app.js`      | 9080 (private HTTP/2) |
 
-### Usage in Code
-
-In client code, you need to use vite's `import.meta.env` to access environment variables, and in server code, you should use `process.env`.
-
-```tsx
-// Client-side (must be prefixed with VITE_)
-const apiUrl = import.meta.env.VITE_API_URL;
-
-// Server-side (in loaders, actions, etc.)
-const secretKey = process.env.SECRET_KEY;
+```sh
+docker build -t releasebot \
+  --build-arg VITE_GOOGLE_CLIENT_ID \
+  --build-arg VITE_TELEGRAM_BOT_USERNAME \
+  --build-arg VITE_UMAMI_SCRIPT_URL \
+  --build-arg VITE_UMAMI_WEBSITE_ID .
 ```
 
-> **Note:** Only variables prefixed with `VITE_` are exposed to the client-side code. Keep sensitive values without this prefix.
+Create the shared Docker network once and run Anyfeed without publishing its port. Both ReleaseBot containers use the exported `ANYFEED_URL`, overriding the host address in `.env.local`.
 
-## 📦 Available Scripts
-
-| Script                     | Description                           |
-| -------------------------- | ------------------------------------- |
-| `pnpm dev`                 | Start development server on port 3000 |
-| `pnpm build`               | Build for production                  |
-| `pnpm preview`             | Preview production build              |
-| `pnpm test`                | Run tests                             |
-| `pnpm test --watch`        | Run tests in watch mode               |
-| `pnpm lint`                | Run ESLint                            |
-| `pnpm format`              | Format code with Prettier and ESLint  |
-| `pnpm check:types`         | Type check with TypeScript            |
-| `pnpm migrations:generate` | Generate migrations from schema       |
-| `pnpm migrations:apply`    | Run database migrations               |
-| `pnpm migrations:push`     | Push schema changes directly          |
-| `pnpm db:seed`             | Seed the database                     |
-| `pnpm drizzle:studio`      | Open Drizzle Studio                   |
-
-## 🛠️ Development
-
-### Adding a New Route
-
-Create a new file in `src/routes/`:
-
-```tsx
-// src/routes/about.tsx
-import { createFileRoute } from '@tanstack/react-router';
-
-export const Route = createFileRoute('/about')({
-  component: AboutPage,
-});
-
-function AboutPage() {
-  return (
-    <Container>
-      <Title>About Us</Title>
-    </Container>
-  );
-}
+```sh
+docker network create releasebot
+docker run -d --name anyfeed --network releasebot ghcr.io/anyfeed-dev/anyfeed:latest
+export ANYFEED_URL=http://anyfeed:8080
 ```
 
-### Using Mantine Components
+Attach your PostgreSQL and Restate containers to the same network before starting ReleaseBot. Use their network names in the runtime URLs, for example `http://restate:8080`. Inside a container, `localhost` refers to that container.
 
-```tsx
-import { Button, Card, Text } from '@mantine/core';
-
-function MyComponent() {
-  return (
-    <Card>
-      <Text>Hello from Mantine!</Text>
-      <Button variant="filled">Click me</Button>
-    </Card>
-  );
-}
+```sh
+docker run -d --name web --network releasebot --env-file .env.local -e ANYFEED_URL \
+  -p 127.0.0.1:3000:3000 releasebot
+docker run -d --name worker --network releasebot \
+  -e DATABASE_URL -e ANYFEED_URL -e TELEGRAM_BOT_TOKEN \
+  releasebot node dist/restate/app.js
 ```
 
-### Custom Components
+The worker command reads the three exported variables from your shell. Put an HTTPS reverse proxy in front of the web port for external access.
 
-Place custom components in `src/components/`:
+On Zeabur, deploy the same registry image digest to two services. Keep the default command for Web and override the worker's start command as shown above. Route traffic only to the port listed for each service. Two independent Git builds can produce different digests even at the same commit.
 
-```tsx
-// src/components/MyComponent.tsx
-export function MyComponent() {
-  return <div>My Custom Component</div>;
-}
+### Download the image from GitHub Actions
 
-// Import with path alias
-import { MyComponent } from '~components/MyComponent';
+The [Docker workflow](.github/workflows/docker.yml) builds one image per architecture (Linux AMD64 and ARM64) and checks both entry points on pull requests to `main` or `master`. Pushes to those branches, `v*` tags and manual runs also save the images as downloadable artifacts for seven days. The workflow does not publish to a registry or deploy to Zeabur.
+
+Set the public `VITE_*` values listed above in **Settings → Secrets and variables → Actions → Variables** before starting the build. GitHub Actions does not inherit Zeabur settings. Without a bot username, the downloaded image has no Telegram binding links. Keep runtime secrets out of the build.
+
+Open **Actions → Docker**, select a successful push or manual run, and unzip the artifact for your architecture. For example, on AMD64, load the image once before using both `docker run` commands above.
+
+```sh
+docker load -i releasebot-linux-amd64.tar
 ```
 
-## 🧪 Testing
+## Register the worker and enable delivery
 
-Write tests next to your components:
+1. Register the worker's address as seen by Restate. The first command assumes both run on the host. When both run on the Docker network above, use `http://worker:9080` instead. Run the commands from a machine with access to the private admin and ingress ports.
 
-```tsx
-// src/components/Button.test.tsx
-import { render, screen } from '@testing-library/react';
-import { Button } from './Button';
+   ```sh
+   curl -fsS http://localhost:9070/deployments --json '{"uri":"http://localhost:9080"}'
+   curl -fsS -X POST http://localhost:8080/SetupService/initialize
+   curl -fsS -X POST http://localhost:8080/SetupService/getStatus
+   ```
 
-test('renders button', () => {
-  render(<Button>Click me</Button>);
-  expect(screen.getByText('Click me')).toBeInTheDocument();
-});
+   Initialization creates `hourly-subscription-checker`. Repeating it returns `already_exists`. Check that the status includes `initialized: true` and a next execution time. Each hour the worker selects users scheduled for that UTC hour.
+
+2. With the bot token and webhook secret exported, run `pnpm set-telegram-webhook`. Enter the public HTTPS origin and check the displayed URL before confirming. The script appends `/api/telegram/callback` and sets the webhook for that bot. Use a separate bot for testing.
+
+3. Sign in, open **Channels**, and choose **Connect Telegram**. Tap Start in Telegram or send the displayed `/connect` command. Confirm the connected status, preview a subscription and choose a daily delivery time.
+
+## Development checks
+
+```sh
+pnpm check:types
+pnpm lint
+pnpm test
+pnpm dlx playwright@1.58.0 install chromium --only-shell
+pnpm test:browser
 ```
 
-Run tests:
+`pnpm test` runs unit tests. Browser tests use their own Vitest configuration and Playwright Chromium. Run `pnpm format` before submitting changes. Optional reference docs can be downloaded with `pnpm gen:aidocs` and are ignored by Git.
 
-```bash
-pnpm test          # Run once
-pnpm test --watch  # Watch mode
-```
+## License
 
-## 🚀 Deployment
-
-### Build for Production
-
-```bash
-pnpm build
-```
-
-### Deploy
-
-Please see the official [Hosting](https://tanstack.com/start/latest/docs/framework/react/guide/hosting) documentation of tanstack-start.
-
-## 🤖 AI Development
-
-This template is optimized for AI-assisted development:
-
-- **AGENTS.md** (and symlinked **CLAUDE.md**) - Guidelines for AI assistants
-- **.ai/** - Comprehensive documentation for frameworks (for AI)
-- **Type Safety** - Full TypeScript support for better AI suggestions
-- **Clear Structure** - Well-organized code for easy understanding
-
-## 📚 Documentation
-
-- [Mantine Documentation](https://mantine.dev/)
-- [TanStack Start Documentation](https://tanstack.com/start/latest)
-- [TanStack Router Documentation](https://tanstack.com/router/latest)
-- [Drizzle ORM Documentation](https://orm.drizzle.team/)
-- [Better Auth Documentation](https://www.better-auth.com/)
-- [Vite Documentation](https://vitejs.dev/)
-- [Vitest Documentation](https://vitest.dev/)
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- [Mantine](https://mantine.dev/) for the amazing component library
-- [TanStack](https://tanstack.com/) for the powerful routing and state management tools
-- [Vite](https://vitejs.dev/) for the blazing fast build tool
-
-## 💬 Support
-
-- Create an [Issue](https://github.com/singee-templates/fullstack/issues) for bug reports
-- Start a [Discussion](https://github.com/singee-templates/fullstack/discussions) for questions
-- Check [AGENTS.md](./AGENTS.md) for AI development guidelines
-
----
-
-Built with ❤️ using Mantine and TanStack Start
+[MIT](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for the Geist fonts and MantineHub theme.

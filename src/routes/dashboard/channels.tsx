@@ -25,6 +25,11 @@ import {
 } from '@tabler/icons-react';
 import { telegramConnectStatusQueryOptions } from './-api/telegram.connect_status';
 import classes from './channels.module.css';
+import {
+  telegramBotUrl,
+  telegramBotUsername,
+  telegramConnectUrl,
+} from '~/config/public';
 
 export const Route = createFileRoute('/dashboard/channels')({
   component: ChannelsPage,
@@ -39,7 +44,8 @@ function ChannelsPage() {
   const connectCode = status?.telegramBindId;
 
   const handleConnectTelegram = () => {
-    window.open('https://t.me/x_release_bot?start=' + connectCode, '_blank');
+    const url = telegramConnectUrl(connectCode);
+    if (url) window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -73,7 +79,12 @@ function ChannelsPage() {
           )}
         </Group>
 
-        {isLoading ? (
+        {!telegramBotUrl ? (
+          <Text c="dimmed" size="sm">
+            Telegram notifications are not configured for this deployment.
+            Contact the administrator.
+          </Text>
+        ) : isLoading ? (
           <Group justify="center" py="xl">
             <Loader size="sm" />
           </Group>
@@ -87,12 +98,12 @@ function ChannelsPage() {
                   notifications via{' '}
                   <Text
                     component="a"
-                    href="https://t.me/x_release_bot"
+                    href={telegramBotUrl}
                     target="_blank"
                     c="blue"
                     inherit
                   >
-                    @x_release_bot
+                    @{telegramBotUsername}
                   </Text>
                 </Text>
               </Group>
@@ -128,6 +139,7 @@ function ChannelsPage() {
                 leftSection={<IconBrandTelegram size={16} />}
                 rightSection={<IconExternalLink size={14} />}
                 onClick={handleConnectTelegram}
+                disabled={!telegramConnectUrl(connectCode)}
               >
                 Connect Telegram
               </Button>
@@ -142,12 +154,12 @@ function ChannelsPage() {
                 Send this command to{' '}
                 <Text
                   component="a"
-                  href="https://t.me/x_release_bot"
+                  href={telegramBotUrl}
                   target="_blank"
                   c="blue"
                   inherit
                 >
-                  @x_release_bot
+                  @{telegramBotUsername}
                 </Text>
               </Text>
               <Paper p="xs" radius="sm" className={classes.codeBox}>

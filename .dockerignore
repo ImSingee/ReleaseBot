@@ -40,7 +40,6 @@ Dockerfile
 AGENTS.md
 CLAUDE.md
 README.md
-LICENSE
 
 # Test and coverage
 coverage
@@ -52,3 +51,6 @@ coverage
 # Misc
 todos.json
 count.txt
+
+.acceptances
+.agents

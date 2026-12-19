@@ -15,3 +15,10 @@ playwright-report
 __screenshots__
 .vitest
 todos.json
+
+# Downloaded third-party documentation
+.ai/
+
+.env.*
+!.env.example
+.acceptances/

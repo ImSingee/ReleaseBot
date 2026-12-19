@@ -11,6 +11,7 @@ import { Toaster } from 'sonner';
 import { NavigationProgress } from '@mantine/nprogress';
 import { ModalsProvider } from '@mantine/modals';
 import type { QueryClient } from '@tanstack/react-query';
+import { analyticsScripts } from '~/config/public';
 import appCss from '~styles.css?url';
 import { shadcnTheme as theme } from '~ui/shadcn-blue-theme/theme';
 import { shadcnCssVariableResolver as cssVariablesResolver } from '~ui/shadcn-blue-theme/cssVariableResolver';
@@ -37,15 +38,7 @@ export const Route = createRootRouteWithContext<{
         href: appCss,
       },
     ],
-    scripts: [
-      import.meta.env.PROD
-        ? {
-            src: 'https://umami.singee.site/script.js',
-            'data-website-id': '62bef7fa-4f52-412e-81b9-309e786ae420',
-            defer: true,
-          }
-        : undefined,
-    ],
+    scripts: analyticsScripts,
   }),
 
   shellComponent: RootDocument,
