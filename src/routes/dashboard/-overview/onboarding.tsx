@@ -32,6 +32,11 @@ import { onboardingQueryOptions } from '../-api/onboarding';
 import { saveUserNotificationSettings } from '../-api/user-settings';
 import classes from './onboarding.module.css';
 import type { SaveUserSettingsInput } from '../-api/user-settings';
+import {
+  telegramBotUrl,
+  telegramBotUsername,
+  telegramConnectUrl,
+} from '~/config/public';
 
 /**
  * Convert local hour to UTC hour based on user's timezone
@@ -110,8 +115,18 @@ function NotificationSettingsModalContent({
 }
 
 function TelegramConnectModalContent({ connectCode }: { connectCode: string }) {
+  if (!telegramBotUrl) {
+    return (
+      <Text c="dimmed" size="sm">
+        Telegram notifications are not configured for this deployment. Contact
+        the administrator.
+      </Text>
+    );
+  }
+
   const handleConnectTelegram = () => {
-    window.open('https://t.me/x_release_bot?start=' + connectCode, '_blank');
+    const url = telegramConnectUrl(connectCode);
+    if (url) window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -136,6 +151,7 @@ function TelegramConnectModalContent({ connectCode }: { connectCode: string }) {
           leftSection={<IconBrandTelegram size={16} />}
           rightSection={<IconExternalLink size={14} />}
           onClick={handleConnectTelegram}
+          disabled={!telegramConnectUrl(connectCode)}
         >
           Connect Telegram
         </Button>
@@ -154,12 +170,12 @@ function TelegramConnectModalContent({ connectCode }: { connectCode: string }) {
           Send this command to{' '}
           <Text
             component="a"
-            href="https://t.me/x_release_bot"
+            href={telegramBotUrl}
             target="_blank"
             c="blue"
             inherit
           >
-            @x_release_bot
+            @{telegramBotUsername}
           </Text>
         </Text>
         <Paper p="xs" radius="sm" className={classes.codeBox}>

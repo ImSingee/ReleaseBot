@@ -34,5 +34,11 @@ jobs:
       - name: Run linter
         run: pnpm lint
 
-      - name: Build
+      - name: Run unit tests
+        run: pnpm test
+
+      - name: Build web
         run: pnpm build
+
+      - name: Build worker
+        run: pnpm build:restate
