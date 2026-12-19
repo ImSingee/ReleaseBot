@@ -87,6 +87,19 @@ docker run -d --name worker --network releasebot \
 
 The worker command reads the three exported variables from your shell. Put an HTTPS reverse proxy in front of the web port for external access.
 
+### Download images from GitHub Actions
+
+The [Docker workflow](.github/workflows/docker.yml) builds both images for Linux AMD64 and ARM64 and checks each Node.js entry point on pull requests to `main` or `master`. Pushes to those branches, `v*` tags and manual runs also save the images as downloadable artifacts for seven days. The workflow does not publish to a registry or deploy to Zeabur.
+
+Set the public `VITE_*` values listed above in **Settings → Secrets and variables → Actions → Variables** before starting the build. GitHub Actions does not inherit Zeabur settings. Without a bot username, the downloaded web image has no Telegram binding links. Keep runtime secrets out of the build.
+
+Open **Actions → Docker**, select a successful push or manual run, and unzip both artifacts for your architecture. For example, on AMD64, load the images before using the `docker run` commands above.
+
+```sh
+docker load -i releasebot-web-linux-amd64.tar
+docker load -i releasebot-worker-linux-amd64.tar
+```
+
 ## Register the worker and enable delivery
 
 1. Register the worker's address as seen by Restate. The first command assumes both run on the host. When both run on the Docker network above, use `http://worker:9080` instead. Run the commands from a machine with access to the private admin and ingress ports.
